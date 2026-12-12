@@ -1,0 +1,118 @@
+import Testing
+import Foundation
+@testable import AmbientGlassUI
+
+@Suite("AmbientChartPager")
+struct AmbientChartPagerTests {
+    private var utcCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        return cal
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        utcCalendar.date(from: DateComponents(year: year, month: month, day: day))!
+    }
+
+    @Test("Rebase converts active drag into continuous visual page index")
+    func rebaseMath() {
+        let r = AmbientChartPagerMath.rebase(page: 1, drag: -100, travel: 400)
+        #expect(abs(r.page - 1.25) < 0.0001)
+        #expect(r.drag == 0)
+    }
+
+    @Test("Rubber band resists smoothly and stays within asymptotic limit")
+    func rubberBandResistance() {
+        let small = AmbientChartPagerMath.rubber(20, limit: 72)
+        let huge = AmbientChartPagerMath.rubber(5000, limit: 72)
+        #expect(small > 0 && small < 20)
+        #expect(huge > 60 && huge < 72)
+        #expect(AmbientChartPagerMath.rubber(-100, limit: 72) < 0)
+    }
+
+    @Test("Resisted applies rubber band at outer edges and clamps inner travel")
+    func resistedBounds() {
+        let leadingEdge = AmbientChartPagerMath.resisted(120, origin: 0, pageCount: 3, travel: 400)
+        #expect(leadingEdge > 0 && leadingEdge < 72)
+
+        let trailingEdge = AmbientChartPagerMath.resisted(-120, origin: 2, pageCount: 3, travel: 400)
+        #expect(trailingEdge < 0 && trailingEdge > -72)
+
+        let clampedInner = AmbientChartPagerMath.resisted(-900, origin: 1, pageCount: 3, travel: 400)
+        #expect(clampedInner == -400)
+    }
+
+    @Test("Target page advances on distance or velocity prediction and stays within bounds")
+    func targetPageSelection() {
+        #expect(AmbientChartPagerMath.targetPage(origin: 0, dx: -100, predicted: -120, width: 360, pageCount: 3) == 1)
+        #expect(AmbientChartPagerMath.targetPage(origin: 1, dx: 20, predicted: 200, width: 360, pageCount: 3) == 0)
+        #expect(AmbientChartPagerMath.targetPage(origin: 1, dx: -30, predicted: -40, width: 360, pageCount: 3) == 1)
+        #expect(AmbientChartPagerMath.targetPage(origin: 2, dx: -200, predicted: -500, width: 360, pageCount: 3) == 2)
+    }
+
+    @Test("Cancelled drag snaps cleanly to nearest valid page")
+    func cancelledDragRecovery() {
+        #expect(AmbientChartPagerMath.cancelledTargetPage(page: 0, drag: -260, travel: 400, pageCount: 3) == 1)
+        #expect(AmbientChartPagerMath.cancelledTargetPage(page: 0, drag: -100, travel: 400, pageCount: 3) == 0)
+        #expect(AmbientChartPagerMath.cancelledTargetPage(page: 2, drag: -250, travel: 400, pageCount: 3) == 2)
+    }
+
+    @Test("Adaptive X-axis label striding anchors on the latest bucket")
+    func adaptiveAxisStriding() {
+        let months = (1...12).map { date(2026, $0, 1) }
+        let narrowLabels = AmbientChartPagerMath.axisLabelDates(from: months, compact: true, plotWidth: 220)
+        #expect(narrowLabels.count < months.count)
+        #expect(narrowLabels.last == months.last)
+
+        let wideLabels = AmbientChartPagerMath.axisLabelDates(from: months, compact: false, plotWidth: 700)
+        #expect(wideLabels.count == months.count)
+    }
+
+    @Test("Scroll edge detection arbitrates inner chart pan vs outer card swipe")
+    func scrollEdgeArbitration() {
+        let first = date(2026, 1, 1)
+        let last = date(2026, 1, 30)
+
+        // Monthly (no visibleDays) -> always hands drag to card pager
+        let monthly = AmbientChartScrollEdge.compute(first: first, last: last, current: last, visibleDays: nil, calendar: utcCalendar)
+        #expect(!monthly.canOlder && !monthly.canNewer)
+
+        // Short series (5 days inside 7-day window) -> hands drag to card pager
+        let shortLast = date(2026, 1, 5)
+        let shortEdge = AmbientChartScrollEdge.compute(first: first, last: shortLast, current: first, visibleDays: 7, calendar: utcCalendar)
+        #expect(!shortEdge.canOlder && !shortEdge.canNewer)
+
+        // At newest edge of 30-day series (7-day window starts Jan 24)
+        let atNewest = AmbientChartScrollEdge.compute(first: first, last: last, current: date(2026, 1, 24), visibleDays: 7, calendar: utcCalendar)
+        #expect(atNewest.canOlder)
+        #expect(!atNewest.canNewer)
+
+        // At oldest edge (Jan 1)
+        let atOldest = AmbientChartScrollEdge.compute(first: first, last: last, current: first, visibleDays: 7, calendar: utcCalendar)
+        #expect(!atOldest.canOlder)
+        #expect(atOldest.canNewer)
+
+        // In the middle (Jan 12)
+        let middle = AmbientChartScrollEdge.compute(first: first, last: last, current: date(2026, 1, 12), visibleDays: 7, calendar: utcCalendar)
+        #expect(middle.canOlder && middle.canNewer)
+    }
+
+    @Test("Height interpolator blends smoothly across differently sized cards")
+    func heightInterpolation() {
+        let heights: [Int: CGFloat] = [0: 260, 1: 320, 2: 280]
+        #expect(AmbientChartHeightInterpolator.interpolatedHeight(visualIndex: 0.0, pageCount: 3, heights: heights) == 260)
+        #expect(AmbientChartHeightInterpolator.interpolatedHeight(visualIndex: 0.5, pageCount: 3, heights: heights) == 290)
+        #expect(AmbientChartHeightInterpolator.interpolatedHeight(visualIndex: 1.5, pageCount: 3, heights: heights) == 300)
+        #expect(AmbientChartHeightInterpolator.interpolatedHeight(visualIndex: 5.0, pageCount: 3, heights: heights) == 280)
+    }
+
+    @Test("Chart domain covers full start and end bucket intervals")
+    func chartDomainBounds() {
+        let d1 = date(2026, 3, 1)
+        let d2 = date(2026, 3, 7)
+        let domain = AmbientChartDomain.xDomain(first: d1, last: d2, granularity: .day, calendar: utcCalendar)
+        #expect(domain != nil)
+        #expect(domain!.lowerBound == d1)
+        #expect(domain!.upperBound == date(2026, 3, 8))
+    }
+}

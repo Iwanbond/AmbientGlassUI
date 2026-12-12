@@ -21,6 +21,10 @@ A lightweight SwiftUI design system package for iOS and macOS featuring dark amb
   - `AmbientThemePicker` renders cached circular gradient swatches directly inside native iOS/macOS `Picker` menus.
 - **Ready-to-use UI primitives**:
   - `AmbientCard`, `AmbientRow` + `AmbientIconRole`, `AmbientBadge`, `AmbientStatusDot`, `ambientInputField()`, `AmbientEmptyState`, `AmbientFlowRow`, `ambientSheetChrome()`.
+- **Responsive Multi-Page Chart Pager (`AmbientChartPager`)**:
+  - Combines inner horizontal Swift Charts scrolling (`chartScrollableAxes`) with outer Photos-style screen-edge card swiping (`AmbientScreenEdgeSlide`).
+  - Automatic gesture conflict arbitration (inner chart scroll vs bar scrubbing vs card swipe) with rubber-band edge resistance, spring velocity settling, and `@GestureState` cancel recovery.
+  - Dynamic container width measurement, smooth cross-page height interpolation (`AmbientChartHeightInterpolator`), and adaptive X-axis label striding (`AmbientChartPagerMath.axisLabelDates`).
 - **Built-in localization**: English (`en`) and Russian (`ru`) bundled in `Bundle.module`.
 
 ## Requirements
