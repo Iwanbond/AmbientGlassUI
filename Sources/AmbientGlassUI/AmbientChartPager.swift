@@ -352,6 +352,7 @@ public struct AmbientChartPager<TrailingControl: View>: View {
             pageIndex: safeIdx,
             data: pages[safeIdx],
             scrolls: false,
+            showsGlassChrome: false,
             compact: isCompact,
             plotWidth: estimatedPlotWidth,
             chartHeight: chartHeight,
@@ -368,10 +369,12 @@ public struct AmbientChartPager<TrailingControl: View>: View {
             if pageWidth > 1 {
                 HStack(alignment: .top, spacing: AmbientChartSlideMetrics.gap) {
                     ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
+                        let isOffscreen = drag == 0 && abs(CGFloat(index) - page) >= 0.99
                         AmbientChartPeriodCard(
                             pageIndex: index,
                             data: item,
                             scrolls: true,
+                            showsGlassChrome: !isOffscreen,
                             compact: isCompact,
                             plotWidth: estimatedPlotWidth,
                             chartHeight: chartHeight,
@@ -380,6 +383,7 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                             onRefresh: onRefresh,
                             formatYAxis: formatYAxis
                         )
+                        .opacity(isOffscreen ? 0 : 1)
                         .frame(width: pageWidth, alignment: .topLeading)
                         .background {
                             GeometryReader { geo in
@@ -563,6 +567,7 @@ private struct AmbientChartPeriodCard: View {
     let pageIndex: Int
     let data: AmbientChartPage
     let scrolls: Bool
+    var showsGlassChrome: Bool = true
     let compact: Bool
     let plotWidth: CGFloat?
     let chartHeight: CGFloat
@@ -627,7 +632,7 @@ private struct AmbientChartPeriodCard: View {
         .padding(.vertical, 12)
         #endif
         .frame(maxWidth: .infinity, alignment: .leading)
-        .ambientGlassCard()
+        .modifier(AmbientConditionalGlassCard(enabled: showsGlassChrome))
         .preference(key: AmbientChartScrollEdgeKey.self, value: scrolls ? [pageIndex: scrollEdge] : [:])
         .onAppear { syncScrollPosition() }
         .onChange(of: data.buckets.last?.date) { _, _ in syncScrollPosition() }
@@ -834,6 +839,19 @@ private struct AmbientChartPeriodCard: View {
               let last = data.buckets.last?.date else { return }
         let target = Calendar.current.date(byAdding: .day, value: 1 - visibleDays, to: last) ?? last
         scrollDate = max(first, target)
+    }
+}
+
+private struct AmbientConditionalGlassCard: ViewModifier {
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.ambientGlassCard()
+        } else {
+            content
+        }
     }
 }
 
