@@ -4,10 +4,10 @@ import SwiftUI
 
 @Suite("AmbientGlassUI")
 struct AmbientGlassUITests {
-    @Test("All five themes are exposed in canonical order")
+    @Test("All six themes are exposed in canonical order")
     func allCasesOrder() {
-        #expect(AmbientTheme.allCases == [.standard, .cobalt, .emerald, .indigo, .slate])
-        #expect(AmbientTheme.allCases.count == 5)
+        #expect(AmbientTheme.allCases == [.standard, .cobalt, .emerald, .indigo, .slate, .amberWood])
+        #expect(AmbientTheme.allCases.count == 6)
     }
 
     @Test("Resolve falls back to standard for missing or unknown raw values")
@@ -34,22 +34,37 @@ struct AmbientGlassUITests {
         #expect(theme.chartTotalColor == .secondary)
     }
 
-    @Test("Ambient glass themes provide dark scheme, 4 gradient stops, high-contrast tints, and custom font")
+    @Test("Ambient glass themes provide dark scheme, 5 deep-black-top gradient stops, dark glass tints, and custom font")
     func ambientGlassThemesContract() {
-        let customThemes: [AmbientTheme] = [.cobalt, .emerald, .indigo, .slate]
+        let customThemes: [AmbientTheme] = [.cobalt, .emerald, .indigo, .slate, .amberWood]
         for theme in customThemes {
             #expect(theme.isAmbientGlass)
             #expect(theme.usesCustomFont)
             #expect(theme.preferredColorScheme == .dark)
             #expect(theme.accentTint != nil)
-            #expect(theme.gradientStops.count == 4)
+            #expect(theme.gradientStops.count == 5)
             #expect(theme.gradientStops.first?.location == 0.0)
+            #expect(theme.gradientStops[1].location >= 0.25)
             #expect(theme.gradientStops.last?.location == 1.0)
+            #expect(theme.ambientGlowColor != .clear)
+            #expect(theme.cardGlassTint == Color.black.opacity(0.36))
+            #expect(theme.floatingGlassTint == Color.black.opacity(0.52))
+            #expect(theme.cardFillColor == Color.black.opacity(0.38))
+            #expect(theme.listRowFillColor == Color.black.opacity(0.40))
             #expect(theme.baseEnvironmentFont != nil)
             #expect(theme.chartPrimaryColor != .green)
             #expect(theme.chartSecondaryColor != .orange)
             #expect(theme.chartTotalColor != .secondary)
         }
+    }
+
+    @Test("AmbientBackgroundMotion respects Reduce Motion and skips standard theme")
+    func ambientBackgroundMotionContract() {
+        #expect(AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: true, reduceMotion: false))
+        #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: true, reduceMotion: true))
+        #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: false, reduceMotion: false))
+        #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: false, reduceMotion: true))
+        #expect(AmbientBackgroundMotion.cycleDuration >= 8.0)
     }
 
     @Test("Bundled Manrope font resource exists and registers with CoreText")
@@ -58,7 +73,7 @@ struct AmbientGlassUITests {
         #expect(AmbientThemeFont.registerIfNeeded())
     }
 
-    @Test("Circular menu swatches render cleanly for all five themes")
+    @Test("Circular menu swatches render cleanly for all six themes")
     func menuSwatchesRender() {
         for theme in AmbientTheme.allCases {
             #expect(theme.swatchRGBStops.count >= 2)
@@ -82,6 +97,7 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.emerald.title == "Emerald")
             #expect(AmbientTheme.indigo.title == "Indigo")
             #expect(AmbientTheme.slate.title == "Slate")
+            #expect(AmbientTheme.amberWood.title == "Amber Wood")
         }
         AmbientStrings.$localeOverride.withValue(Locale(identifier: "ru")) {
             #expect(AmbientTheme.standard.title == "Стандартный")
@@ -89,6 +105,7 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.emerald.title == "Изумруд")
             #expect(AmbientTheme.indigo.title == "Индиго")
             #expect(AmbientTheme.slate.title == "Графит")
+            #expect(AmbientTheme.amberWood.title == "Янтарное дерево")
         }
     }
 
