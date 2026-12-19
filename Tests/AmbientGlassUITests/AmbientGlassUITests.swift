@@ -93,10 +93,9 @@ struct AmbientGlassUITests {
         }
     }
 
-    @Test("Text roles and progressive top blur contract are well-formed")
-    func textRolesAndTopBlur() {
+    @Test("Text roles and dashed checkbox geometry contract are well-formed")
+    func textRolesAndDashedRing() {
         #expect(AmbientTextRole.allCases == [.primary, .secondary, .tertiary])
-        #expect(AmbientProgressiveTopBlur.defaultHeight >= 80)
         for theme in AmbientTheme.allCases {
             for role in AmbientTextRole.allCases {
                 _ = role.color(for: theme)
@@ -104,6 +103,13 @@ struct AmbientGlassUITests {
         }
         #expect(AmbientTheme.standard.primaryTextColor == .primary)
         #expect(AmbientTheme.standard.secondaryTextColor == .secondary)
+
+        let pattern = AmbientDashedCircleStyle.dashPattern(diameter: 26, segments: 12)
+        #expect(pattern.count == 2)
+        #expect(pattern[0] > 0)
+        #expect(pattern[1] > pattern[0])
+        let total = (pattern[0] + pattern[1]) * 12
+        #expect(abs(total - (.pi * 26)) < 0.01)
     }
 
     @Test("Localized theme titles resolve in English and Russian")

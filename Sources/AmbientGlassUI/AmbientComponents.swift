@@ -296,6 +296,37 @@ public struct AmbientStatusDot: View {
     }
 }
 
+/// Geometry helper producing evenly spaced, seamless round-capped dashed ring strokes
+/// for task & subtask checkboxes across AmbientGlassUI apps.
+public enum AmbientDashedCircleStyle {
+    public static func dashPattern(
+        diameter: CGFloat,
+        segments: Int = 12,
+        dashRatio: CGFloat = 0.34
+    ) -> [CGFloat] {
+        let count = max(4, segments)
+        let circumference = CGFloat.pi * max(4, diameter)
+        let pitch = circumference / CGFloat(count)
+        let clampedRatio = min(max(dashRatio, 0.18), 0.55)
+        let dash = pitch * clampedRatio
+        let gap = pitch - dash
+        return [dash, gap]
+    }
+
+    public static func strokeStyle(
+        diameter: CGFloat,
+        lineWidth: CGFloat = 2.0,
+        segments: Int = 12,
+        dashRatio: CGFloat = 0.34
+    ) -> StrokeStyle {
+        StrokeStyle(
+            lineWidth: lineWidth,
+            lineCap: .round,
+            dash: dashPattern(diameter: diameter, segments: segments, dashRatio: dashRatio)
+        )
+    }
+}
+
 // MARK: - Input Field Chrome
 
 public extension View {
