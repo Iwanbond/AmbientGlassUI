@@ -47,10 +47,14 @@ struct AmbientGlassUITests {
             #expect(theme.gradientStops[1].location >= 0.25)
             #expect(theme.gradientStops.last?.location == 1.0)
             #expect(theme.ambientGlowColor != .clear)
-            #expect(theme.cardGlassTint == Color.black.opacity(0.36))
-            #expect(theme.floatingGlassTint == Color.black.opacity(0.52))
-            #expect(theme.cardFillColor == Color.black.opacity(0.38))
-            #expect(theme.listRowFillColor == Color.black.opacity(0.40))
+            #expect(theme.topEdgeColor != .clear)
+            #expect(theme.primaryTextColor == Color.white.opacity(0.96))
+            #expect(theme.secondaryTextColor == Color.white.opacity(0.80))
+            #expect(theme.tertiaryTextColor == Color.white.opacity(0.58))
+            #expect(theme.cardGlassTint == Color.black.opacity(0.24))
+            #expect(theme.floatingGlassTint == Color.black.opacity(0.38))
+            #expect(theme.cardFillColor == Color.black.opacity(0.28))
+            #expect(theme.listRowFillColor == Color.black.opacity(0.30))
             #expect(theme.baseEnvironmentFont != nil)
             #expect(theme.chartPrimaryColor != .green)
             #expect(theme.chartSecondaryColor != .orange)
@@ -87,6 +91,19 @@ struct AmbientGlassUITests {
         for role in AmbientIconRole.allCases {
             _ = role.color
         }
+    }
+
+    @Test("Text roles and progressive top blur contract are well-formed")
+    func textRolesAndTopBlur() {
+        #expect(AmbientTextRole.allCases == [.primary, .secondary, .tertiary])
+        #expect(AmbientProgressiveTopBlur.defaultHeight >= 80)
+        for theme in AmbientTheme.allCases {
+            for role in AmbientTextRole.allCases {
+                _ = role.color(for: theme)
+            }
+        }
+        #expect(AmbientTheme.standard.primaryTextColor == .primary)
+        #expect(AmbientTheme.standard.secondaryTextColor == .secondary)
     }
 
     @Test("Localized theme titles resolve in English and Russian")

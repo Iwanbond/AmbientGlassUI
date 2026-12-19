@@ -68,43 +68,43 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
             return []
         case .cobalt:
             return [
-                .init(color: Color(red: 0.008, green: 0.012, blue: 0.024), location: 0.00), // #020306
-                .init(color: Color(red: 0.016, green: 0.027, blue: 0.063), location: 0.26), // #040710
-                .init(color: Color(red: 0.035, green: 0.082, blue: 0.220), location: 0.56), // #091538
-                .init(color: Color(red: 0.090, green: 0.271, blue: 0.729), location: 0.82), // #1745BA
-                .init(color: Color(red: 0.200, green: 0.486, blue: 0.941), location: 1.00), // #337CF0
+                .init(color: Color(red: 0.020, green: 0.027, blue: 0.055), location: 0.00), // #05070E
+                .init(color: Color(red: 0.031, green: 0.055, blue: 0.118), location: 0.26), // #080E1E
+                .init(color: Color(red: 0.047, green: 0.110, blue: 0.275), location: 0.56), // #0C1C46
+                .init(color: Color(red: 0.106, green: 0.298, blue: 0.761), location: 0.82), // #1B4CC2
+                .init(color: Color(red: 0.220, green: 0.514, blue: 0.957), location: 1.00), // #3883F4
             ]
         case .emerald:
             return [
-                .init(color: Color(red: 0.008, green: 0.016, blue: 0.016), location: 0.00), // #020404
-                .init(color: Color(red: 0.012, green: 0.039, blue: 0.043), location: 0.26), // #030A0B
-                .init(color: Color(red: 0.027, green: 0.129, blue: 0.153), location: 0.56), // #072127
-                .init(color: Color(red: 0.043, green: 0.337, blue: 0.376), location: 0.82), // #0B5660
-                .init(color: Color(red: 0.086, green: 0.557, blue: 0.541), location: 1.00), // #168E8A
+                .init(color: Color(red: 0.020, green: 0.035, blue: 0.039), location: 0.00), // #05090A
+                .init(color: Color(red: 0.027, green: 0.075, blue: 0.082), location: 0.26), // #071315
+                .init(color: Color(red: 0.039, green: 0.165, blue: 0.192), location: 0.56), // #0A2A31
+                .init(color: Color(red: 0.059, green: 0.376, blue: 0.416), location: 0.82), // #0F606A
+                .init(color: Color(red: 0.102, green: 0.596, blue: 0.576), location: 1.00), // #1A9893
             ]
         case .indigo:
             return [
-                .init(color: Color(red: 0.012, green: 0.008, blue: 0.024), location: 0.00), // #030206
-                .init(color: Color(red: 0.027, green: 0.020, blue: 0.067), location: 0.26), // #070511
-                .init(color: Color(red: 0.082, green: 0.059, blue: 0.220), location: 0.56), // #150F38
-                .init(color: Color(red: 0.227, green: 0.141, blue: 0.549), location: 0.82), // #3A248C
-                .init(color: Color(red: 0.404, green: 0.306, blue: 0.780), location: 1.00), // #674EC7
+                .init(color: Color(red: 0.027, green: 0.020, blue: 0.055), location: 0.00), // #07050E
+                .init(color: Color(red: 0.055, green: 0.043, blue: 0.125), location: 0.26), // #0E0B20
+                .init(color: Color(red: 0.106, green: 0.078, blue: 0.275), location: 0.56), // #1B1446
+                .init(color: Color(red: 0.255, green: 0.169, blue: 0.588), location: 0.82), // #412B96
+                .init(color: Color(red: 0.435, green: 0.337, blue: 0.812), location: 1.00), // #6F56CF
             ]
         case .slate:
             return [
-                .init(color: Color(red: 0.012, green: 0.012, blue: 0.020), location: 0.00), // #030305
-                .init(color: Color(red: 0.027, green: 0.035, blue: 0.051), location: 0.26), // #07090D
-                .init(color: Color(red: 0.067, green: 0.086, blue: 0.125), location: 0.56), // #111620
-                .init(color: Color(red: 0.129, green: 0.165, blue: 0.227), location: 0.82), // #212A3A
-                .init(color: Color(red: 0.216, green: 0.275, blue: 0.369), location: 1.00), // #37465E
+                .init(color: Color(red: 0.027, green: 0.031, blue: 0.047), location: 0.00), // #07080C
+                .init(color: Color(red: 0.051, green: 0.067, blue: 0.098), location: 0.26), // #0D1119
+                .init(color: Color(red: 0.094, green: 0.122, blue: 0.173), location: 0.56), // #181F2C
+                .init(color: Color(red: 0.161, green: 0.204, blue: 0.275), location: 0.82), // #293446
+                .init(color: Color(red: 0.251, green: 0.314, blue: 0.416), location: 1.00), // #40506A
             ]
         case .amberWood:
             return [
-                .init(color: Color(red: 0.016, green: 0.012, blue: 0.008), location: 0.00), // #040302 ebony
-                .init(color: Color(red: 0.043, green: 0.027, blue: 0.016), location: 0.26), // #0B0704 dark espresso
-                .init(color: Color(red: 0.141, green: 0.078, blue: 0.035), location: 0.56), // #241409 dark walnut
-                .init(color: Color(red: 0.361, green: 0.192, blue: 0.063), location: 0.82), // #5C3110 burnished cedar
-                .init(color: Color(red: 0.659, green: 0.365, blue: 0.102), location: 1.00), // #A85D1A amber honey
+                .init(color: Color(red: 0.035, green: 0.024, blue: 0.016), location: 0.00), // #090604 soft ebony
+                .init(color: Color(red: 0.086, green: 0.055, blue: 0.031), location: 0.26), // #160E08 warm espresso
+                .init(color: Color(red: 0.184, green: 0.106, blue: 0.047), location: 0.56), // #2F1B0C rich walnut
+                .init(color: Color(red: 0.400, green: 0.220, blue: 0.078), location: 0.82), // #663814 burnished cedar
+                .init(color: Color(red: 0.690, green: 0.396, blue: 0.125), location: 1.00), // #B06520 amber honey
             ]
         }
     }
@@ -154,24 +154,54 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         isAmbientGlass ? Color.white.opacity(0.85) : .secondary
     }
 
-    /// Smoked dark tint applied to `.clear` Liquid Glass cards without whitish haze.
+    /// Top-edge canvas color matching the upper gradient stop (used by progressive top blur).
+    public var topEdgeColor: Color {
+        gradientStops.first?.color ?? .clear
+    }
+
+    /// High-contrast primary foreground text token calibrated for smoked dark glass.
+    public var primaryTextColor: Color {
+        isAmbientGlass ? Color.white.opacity(0.96) : .primary
+    }
+
+    /// High-legibility secondary foreground text token (~0.80 white on dark glass instead of dim system `.secondary`).
+    public var secondaryTextColor: Color {
+        isAmbientGlass ? Color.white.opacity(0.80) : .secondary
+    }
+
+    /// Tertiary foreground text token (~0.58 white on dark glass) for muted timestamps and captions.
+    public var tertiaryTextColor: Color {
+        isAmbientGlass ? Color.white.opacity(0.58) : Color.secondary.opacity(0.72)
+    }
+
+    /// Crisp hairline divider color calibrated for dark smoked glass cards.
+    public var dividerColor: Color {
+        isAmbientGlass ? Color.white.opacity(0.16) : Color.secondary.opacity(0.22)
+    }
+
+    /// Visible outline stroke for checkboxes, rings, and unselected controls on dark glass.
+    public var controlStrokeColor: Color {
+        isAmbientGlass ? Color.white.opacity(0.46) : Color.secondary.opacity(0.45)
+    }
+
+    /// Smoked dark tint applied to `.clear` Liquid Glass cards — balanced so text and glow stay crisp.
     public var cardGlassTint: Color {
-        Color.black.opacity(0.36)
+        Color.black.opacity(0.24)
     }
 
     /// Deeper smoked dark tint applied to `.regular` floating Liquid Glass chrome.
     public var floatingGlassTint: Color {
-        Color.black.opacity(0.52)
+        Color.black.opacity(0.38)
     }
 
     /// Dark translucent card fill used for fallback glass surfaces.
     public var cardFillColor: Color {
-        Color.black.opacity(0.38)
+        Color.black.opacity(0.28)
     }
 
     /// High-contrast obsidian opaque card fill when Reduce Transparency is enabled.
     public var reducedTransparencyCardFillColor: Color {
-        Color(white: 0.08, opacity: 0.96)
+        Color(white: 0.10, opacity: 0.96)
     }
 
     /// Resolves the ambient card fill color accounting for Reduce Transparency.
@@ -181,12 +211,12 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
 
     /// Dark translucent row fill for inset-grouped lists over ambient gradients.
     public var listRowFillColor: Color {
-        Color.black.opacity(0.40)
+        Color.black.opacity(0.30)
     }
 
     /// High-contrast opaque obsidian row fill when Reduce Transparency is enabled.
     public var reducedTransparencyListRowFillColor: Color {
-        Color(white: 0.08, opacity: 0.96)
+        Color(white: 0.10, opacity: 0.96)
     }
 
     /// Resolves the ambient list row fill color accounting for Reduce Transparency.
@@ -197,7 +227,7 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     /// Delicate top-to-bottom specular hairline border for dark smoked glass surfaces.
     public var cardBorderGradient: LinearGradient {
         LinearGradient(
-            colors: [Color.white.opacity(0.16), Color.white.opacity(0.04)],
+            colors: [Color.white.opacity(0.22), Color.white.opacity(0.07)],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -435,9 +465,38 @@ private struct AmbientFontModifier: ViewModifier {
     }
 }
 
+/// Semantic foreground contrast level calibrated for dark smoked Liquid Glass.
+public enum AmbientTextRole: Sendable, CaseIterable {
+    case primary
+    case secondary
+    case tertiary
+
+    public func color(for theme: AmbientTheme) -> Color {
+        switch self {
+        case .primary:   return theme.primaryTextColor
+        case .secondary: return theme.secondaryTextColor
+        case .tertiary:  return theme.tertiaryTextColor
+        }
+    }
+}
+
+private struct AmbientForegroundModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    let role: AmbientTextRole
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(role.color(for: theme))
+    }
+}
+
 public extension View {
     /// Applies Manrope with Dynamic Type scaling in ambient themes and native SF Pro in `.standard`.
     func ambientFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> some View {
         modifier(AmbientFontModifier(style: style, weight: weight))
+    }
+
+    /// Applies high-contrast semantic foreground color calibrated for dark smoked Liquid Glass.
+    func ambientForeground(_ role: AmbientTextRole) -> some View {
+        modifier(AmbientForegroundModifier(role: role))
     }
 }

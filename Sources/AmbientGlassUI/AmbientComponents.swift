@@ -111,12 +111,12 @@ public struct AmbientCard<Content: View>: View {
                         .font(theme.font(.caption, weight: .semibold))
                         #endif
                         .tracking(0.5)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.secondaryTextColor)
                     Spacer(minLength: 8)
                     if let trailing, !trailing.isEmpty {
                         Text(trailing)
-                            .font(theme.font(.caption))
-                            .foregroundStyle(.tertiary)
+                            .font(theme.font(.caption, weight: .medium))
+                            .foregroundStyle(theme.secondaryTextColor)
                     }
                 }
             }
@@ -180,10 +180,11 @@ public struct AmbientRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
+                        .foregroundStyle(theme.primaryTextColor)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
                             .font(theme.font(.footnote))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.secondaryTextColor)
                     }
                 }
             } icon: {
@@ -202,7 +203,7 @@ public struct AmbientRow: View {
                 Spacer(minLength: 8)
                 Text(trailing)
                     .font(theme.font(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.secondaryTextColor)
             }
         }
         .padding(.vertical, 2)
@@ -234,7 +235,7 @@ public enum AmbientStatusTone: Sendable {
         case .negative:
             return theme.isAmbientGlass ? Color(red: 1.00, green: 0.46, blue: 0.46) : .red
         case .neutral:
-            return theme.isAmbientGlass ? Color.white.opacity(0.65) : .secondary
+            return theme.isAmbientGlass ? Color.white.opacity(0.84) : .secondary
         case .info:
             return theme.accentTint ?? .accentColor
         }
@@ -368,11 +369,12 @@ public struct AmbientEmptyState<Actions: View>: View {
             }
             Text(title)
                 .font(theme.font(.headline, weight: .semibold))
+                .foregroundStyle(theme.primaryTextColor)
                 .multilineTextAlignment(.center)
             if let description, !description.isEmpty {
                 Text(description)
                     .font(theme.font(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.secondaryTextColor)
                     .multilineTextAlignment(.center)
             }
             actions

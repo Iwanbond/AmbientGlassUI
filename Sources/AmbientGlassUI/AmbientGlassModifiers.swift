@@ -60,6 +60,12 @@ public extension View {
     func ambientSheetChrome() -> some View {
         modifier(AmbientSheetChromeModifier())
     }
+
+    /// Adds a feathered progressive blur under the status bar and top toolbar so scrolled content
+    /// melts smoothly into the upper edge without a harsh clipping line.
+    func ambientProgressiveTopBlur(height: CGFloat = AmbientProgressiveTopBlur.defaultHeight) -> some View {
+        modifier(AmbientProgressiveTopBlurModifier(height: height))
+    }
 }
 
 /// Groups sibling Liquid Glass cards into a shared `GlassEffectContainer` sampling region
@@ -369,5 +375,96 @@ private struct AmbientSheetChromeModifier: ViewModifier {
         content
             .ambientPageBackground()
             .ambientGlassTheme(theme)
+    }
+}
+
+/// Feathered progressive top-edge blur overlay anchored under the status bar and navigation bar.
+/// Uses multi-stage gradient-masked blur + subtle upper-canvas tint fade so scrolling content
+/// softens progressively upward without a hard horizontal edge.
+public struct AmbientProgressiveTopBlur: View {
+    public static let defaultHeight: CGFloat = 112
+
+    @Environment(\.ambientTheme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private let height: CGFloat
+
+    public init(height: CGFloat = defaultHeight) {
+        self.height = max(0, height)
+    }
+
+    public var body: some View {
+        if theme.isAmbientGlass && height > 0 {
+            ZStack(alignment: .top) {
+                if !reduceTransparency {
+                    // Stage 1: soft deep blur feather reaching furthest down
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .mask(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black.opacity(0.95), location: 0.00),
+                                    .init(color: .black.opacity(0.62), location: 0.42),
+                                    .init(color: .black.opacity(0.18), location: 0.74),
+                                    .init(color: .clear, location: 1.00),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+
+                    // Stage 2: denser top-band blur under status bar & toolbar controls
+                    Rectangle()
+                        .fill(.thinMaterial)
+                        .frame(height: height * 0.62)
+                        .mask(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black, location: 0.00),
+                                    .init(color: .black.opacity(0.55), location: 0.55),
+                                    .init(color: .clear, location: 1.00),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                }
+
+                // Subtle upper-canvas tint scrim matching the theme's obsidian top
+                LinearGradient(
+                    stops: [
+                        .init(color: theme.topEdgeColor.opacity(reduceTransparency ? 0.96 : 0.78), location: 0.00),
+                        .init(color: theme.topEdgeColor.opacity(reduceTransparency ? 0.80 : 0.44), location: 0.45),
+                        .init(color: theme.topEdgeColor.opacity(0.0), location: 1.00),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct AmbientProgressiveTopBlurModifier: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            content
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .overlay(alignment: .top) {
+                    AmbientProgressiveTopBlur(height: height)
+                }
+        } else {
+            content
+                .overlay(alignment: .top) {
+                    AmbientProgressiveTopBlur(height: height)
+                }
+        }
     }
 }
