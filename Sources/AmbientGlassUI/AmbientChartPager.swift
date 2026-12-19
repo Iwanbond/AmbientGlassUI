@@ -367,35 +367,36 @@ public struct AmbientChartPager<TrailingControl: View>: View {
         .frame(height: resolvedHeight, alignment: .top)
         .overlay(alignment: .topLeading) {
             if pageWidth > 1 {
-                AmbientGlassContainer(spacing: AmbientChartSlideMetrics.gap) {
-                    HStack(alignment: .top, spacing: AmbientChartSlideMetrics.gap) {
-                        ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
-                            let isOffscreen = drag == 0 && abs(CGFloat(index) - page) >= 0.99
-                            AmbientChartPeriodCard(
-                                pageIndex: index,
-                                data: item,
-                                scrolls: true,
-                                showsGlassChrome: !isOffscreen,
-                                compact: isCompact,
-                                plotWidth: estimatedPlotWidth,
-                                chartHeight: chartHeight,
-                                hold: barHold,
-                                isRefreshing: isRefreshing,
-                                onRefresh: onRefresh,
-                                formatYAxis: formatYAxis
-                            )
-                            .opacity(isOffscreen ? 0 : 1)
-                            .frame(width: pageWidth, alignment: .topLeading)
-                            .background {
-                                GeometryReader { geo in
-                                    Color.clear.preference(
-                                        key: AmbientChartHeightKey.self,
-                                        value: [index: geo.size.height.rounded()]
-                                    )
-                                }
+                // Do NOT wrap this HStack in `AmbientGlassContainer` (`GlassEffectContainer`):
+                // `GlassEffectContainer` alters child sizing/alignment and composites sibling
+                // Liquid Glass plates across `AmbientScreenEdgeSlide`'s offset and clip bounds.
+                HStack(alignment: .top, spacing: AmbientChartSlideMetrics.gap) {
+                    ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
+                        let isOffscreen = drag == 0 && abs(CGFloat(index) - page) >= 0.99
+                        AmbientChartPeriodCard(
+                            pageIndex: index,
+                            data: item,
+                            scrolls: true,
+                            showsGlassChrome: !isOffscreen,
+                            compact: isCompact,
+                            plotWidth: estimatedPlotWidth,
+                            chartHeight: chartHeight,
+                            hold: barHold,
+                            isRefreshing: isRefreshing,
+                            onRefresh: onRefresh,
+                            formatYAxis: formatYAxis
+                        )
+                        .opacity(isOffscreen ? 0 : 1)
+                        .frame(width: pageWidth, alignment: .topLeading)
+                        .background {
+                            GeometryReader { geo in
+                                Color.clear.preference(
+                                    key: AmbientChartHeightKey.self,
+                                    value: [index: geo.size.height.rounded()]
+                                )
                             }
-                            .geometryGroup()
                         }
+                        .geometryGroup()
                     }
                 }
                 .modifier(AmbientScreenEdgeSlide(

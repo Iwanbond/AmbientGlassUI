@@ -129,43 +129,64 @@ private struct AmbientGlassCardModifier: ViewModifier {
     var isEnabled: Bool = true
 
     func body(content: Content) -> some View {
+        // Apply glass/fill chrome inside `.background` / `.overlay` keyed by `isEnabled`
+        // so `content` itself never branches (preserving `@State` and `Chart` identity)
+        // while `isEnabled == false` omits `.glassEffect` completely (preventing iOS 26/27
+        // Liquid Glass ghost plates on hidden sizing proxies or offscreen pager slides).
         if theme.isAmbientGlass {
             #if os(iOS)
             let shape = RoundedRectangle(cornerRadius: cornerRadius + 8, style: .continuous)
             #else
             let shape = RoundedRectangle(cornerRadius: cornerRadius + 4, style: .continuous)
             #endif
-            if reduceTransparency {
-                content
-                    .background(isEnabled ? theme.reducedTransparencyCardFillColor : Color.clear, in: shape)
-                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
-            } else if #available(iOS 26.0, macOS 26.0, *) {
-                content
-                    .glassEffect(isEnabled ? .clear.tint(Color.white.opacity(0.06)) : .identity, in: shape)
-            } else {
-                content
-                    .background {
-                        if isEnabled {
-                            shape.fill(.ultraThinMaterial)
-                            shape.fill(theme.cardFillColor)
+            content
+                .background {
+                    if isEnabled {
+                        if reduceTransparency {
+                            shape.fill(theme.reducedTransparencyCardFillColor)
+                        } else if #available(iOS 26.0, macOS 26.0, *) {
+                            Color.clear
+                                .glassEffect(.clear.tint(Color.white.opacity(0.06)), in: shape)
+                        } else {
+                            ZStack {
+                                shape.fill(.ultraThinMaterial)
+                                shape.fill(theme.cardFillColor)
+                            }
                         }
                     }
-                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
-            }
+                }
+                .overlay {
+                    if isEnabled {
+                        if reduceTransparency {
+                            shape.strokeBorder(theme.cardBorderGradient, lineWidth: 0.75)
+                        } else if #available(iOS 26.0, macOS 26.0, *) {
+                            EmptyView()
+                        } else {
+                            shape.strokeBorder(theme.cardBorderGradient, lineWidth: 0.75)
+                        }
+                    }
+                }
         } else {
             #if os(iOS)
-            content.background(
-                isEnabled ? Color(uiColor: .secondarySystemGroupedBackground) : Color.clear,
-                in: RoundedRectangle(cornerRadius: cornerRadius + 6, style: .continuous)
-            )
+            let shape = RoundedRectangle(cornerRadius: cornerRadius + 6, style: .continuous)
+            content.background {
+                if isEnabled {
+                    shape.fill(Color(uiColor: .secondarySystemGroupedBackground))
+                }
+            }
             #else
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             content
-                .background(
-                    isEnabled ? Color(nsColor: .controlBackgroundColor).opacity(0.6) : Color.clear,
-                    in: shape
-                )
-                .overlay(shape.strokeBorder(Color.primary.opacity(isEnabled ? 0.08 : 0), lineWidth: 0.5))
+                .background {
+                    if isEnabled {
+                        shape.fill(Color(nsColor: .controlBackgroundColor).opacity(0.6))
+                    }
+                }
+                .overlay {
+                    if isEnabled {
+                        shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                    }
+                }
             #endif
         }
     }
