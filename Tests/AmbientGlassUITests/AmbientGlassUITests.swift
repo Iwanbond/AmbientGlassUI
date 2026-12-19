@@ -91,4 +91,57 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.slate.title == "Графит")
         }
     }
+
+    @Test("Reduce Transparency resolves opaque high-contrast fills distinct from translucent glass fills")
+    func reduceTransparencyFills() {
+        for theme in AmbientTheme.allCases where theme.isAmbientGlass {
+            #expect(theme.cardFillColor(reduceTransparency: false) == theme.cardFillColor)
+            #expect(theme.cardFillColor(reduceTransparency: true) == theme.reducedTransparencyCardFillColor)
+            #expect(theme.cardFillColor(reduceTransparency: true) != theme.cardFillColor)
+            #expect(theme.listRowFillColor(reduceTransparency: false) == theme.listRowFillColor)
+            #expect(theme.listRowFillColor(reduceTransparency: true) == theme.reducedTransparencyListRowFillColor)
+            #expect(theme.listRowFillColor(reduceTransparency: true) != theme.listRowFillColor)
+        }
+    }
+
+    @Test("AmbientFlowRowLayoutMath avoids hardcoded 400 width and clamps oversized children under trailing and center alignment")
+    func flowRowLayoutMath() {
+        #expect(AmbientFlowRowLayoutMath.measure(sizes: [], maxWidth: nil, spacing: 8) == .zero)
+
+        let natural = AmbientFlowRowLayoutMath.measure(
+            sizes: [CGSize(width: 60, height: 24), CGSize(width: 50, height: 24)],
+            maxWidth: nil,
+            spacing: 8
+        )
+        #expect(natural == CGSize(width: 118, height: 24))
+
+        let wrapped = AmbientFlowRowLayoutMath.measure(
+            sizes: [CGSize(width: 80, height: 24), CGSize(width: 70, height: 24), CGSize(width: 90, height: 24)],
+            maxWidth: 160,
+            spacing: 8
+        )
+        #expect(wrapped == CGSize(width: 158, height: 56))
+
+        let bounds = CGRect(x: 16, y: 12, width: 120, height: 100)
+        let trailing = AmbientFlowRowLayoutMath.place(
+            sizes: [CGSize(width: 240, height: 32), CGSize(width: 40, height: 24)],
+            in: bounds,
+            spacing: 8,
+            alignment: .trailing
+        )
+        #expect(trailing.count == 2)
+        #expect(trailing[0].size.width == 120)
+        #expect(trailing[0].origin.x == bounds.minX)
+        #expect(trailing[1].origin.x == bounds.maxX - 40)
+        #expect(trailing.allSatisfy { $0.origin.x >= bounds.minX })
+
+        let centered = AmbientFlowRowLayoutMath.place(
+            sizes: [CGSize(width: 240, height: 32)],
+            in: bounds,
+            spacing: 8,
+            alignment: .center
+        )
+        #expect(centered[0].size.width == 120)
+        #expect(centered[0].origin.x == bounds.minX)
+    }
 }

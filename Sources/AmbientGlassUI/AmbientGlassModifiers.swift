@@ -29,8 +29,9 @@ public extension View {
 
     /// Translucent card chrome: native Liquid Glass (`.glassEffect`) on iOS 26+ / macOS 26+,
     /// with graceful `.ultraThinMaterial` and Reduce Transparency fallbacks.
-    func ambientGlassCard(cornerRadius: CGFloat = 12) -> some View {
-        modifier(AmbientGlassCardModifier(cornerRadius: cornerRadius))
+    /// Pass `isEnabled: false` to suppress card chrome while keeping structural view identity intact.
+    func ambientGlassCard(cornerRadius: CGFloat = 12, isEnabled: Bool = true) -> some View {
+        modifier(AmbientGlassCardModifier(cornerRadius: cornerRadius, isEnabled: isEnabled))
     }
 
     /// Floating banner / toast glass chrome using `.regular` Liquid Glass on iOS 26+ / macOS 26+.
@@ -43,7 +44,8 @@ public extension View {
         modifier(AmbientInsetGroupedListModifier())
     }
 
-    /// Applies translucent row fill and hides distracting row separator lines inside `List` sections.
+    /// Applies translucent row fill and optionally hides separator lines inside `List` sections
+    /// when an ambient theme is active; preserves native system rows and separators in `.standard`.
     func ambientListRowBackground(hideSeparators: Bool = true) -> some View {
         modifier(AmbientListRowBackgroundModifier(hideSeparators: hideSeparators))
     }
@@ -124,8 +126,13 @@ private struct AmbientGlassCardModifier: ViewModifier {
     @Environment(\.ambientTheme) private var theme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let cornerRadius: CGFloat
+    var isEnabled: Bool = true
 
     func body(content: Content) -> some View {
+        // Apply `.glassEffect(...)` directly to `content` (never inside `.background`),
+        // otherwise iOS 26/27 Liquid Glass treats the background plate as a separate lens
+        // behind `content` and refracts the card's own text along the edges.
+        // Using `.identity` when `isEnabled == false` preserves structural view identity.
         if theme.isAmbientGlass {
             #if os(iOS)
             let shape = RoundedRectangle(cornerRadius: cornerRadius + 8, style: .continuous)
@@ -134,28 +141,35 @@ private struct AmbientGlassCardModifier: ViewModifier {
             #endif
             if reduceTransparency {
                 content
-                    .background(theme.cardFillColor, in: shape)
-                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: 0.75))
+                    .background(isEnabled ? theme.reducedTransparencyCardFillColor : Color.clear, in: shape)
+                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
             } else if #available(iOS 26.0, macOS 26.0, *) {
                 content
-                    .glassEffect(.clear.tint(Color.white.opacity(0.06)), in: shape)
+                    .glassEffect(isEnabled ? .clear.tint(Color.white.opacity(0.06)) : .identity, in: shape)
             } else {
                 content
-                    .background(.ultraThinMaterial, in: shape)
-                    .background(theme.cardFillColor, in: shape)
-                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: 0.75))
+                    .background {
+                        if isEnabled {
+                            shape.fill(.ultraThinMaterial)
+                            shape.fill(theme.cardFillColor)
+                        }
+                    }
+                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
             }
         } else {
             #if os(iOS)
             content.background(
-                Color(uiColor: .secondarySystemGroupedBackground),
+                isEnabled ? Color(uiColor: .secondarySystemGroupedBackground) : Color.clear,
                 in: RoundedRectangle(cornerRadius: cornerRadius + 6, style: .continuous)
             )
             #else
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             content
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.6), in: shape)
-                .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+                .background(
+                    isEnabled ? Color(nsColor: .controlBackgroundColor).opacity(0.6) : Color.clear,
+                    in: shape
+                )
+                .overlay(shape.strokeBorder(Color.primary.opacity(isEnabled ? 0.08 : 0), lineWidth: 0.5))
             #endif
         }
     }
@@ -170,7 +184,7 @@ private struct AmbientFloatingGlassModifier<S: Shape>: ViewModifier {
         if theme.isAmbientGlass {
             if reduceTransparency {
                 content
-                    .background(Color(white: 0.12, opacity: 0.92), in: shape)
+                    .background(theme.reducedTransparencyCardFillColor, in: shape)
                     .overlay(shape.stroke(theme.cardBorderGradient, lineWidth: 0.75))
             } else if #available(iOS 26.0, macOS 26.0, *) {
                 content
@@ -205,16 +219,16 @@ private struct AmbientInsetGroupedListModifier: ViewModifier {
 
 private struct AmbientListRowBackgroundModifier: ViewModifier {
     @Environment(\.ambientTheme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let hideSeparators: Bool
 
     func body(content: Content) -> some View {
         if theme.isAmbientGlass {
             content
-                .listRowBackground(theme.listRowFillColor)
+                .listRowBackground(theme.listRowFillColor(reduceTransparency: reduceTransparency))
                 .listRowSeparator(hideSeparators ? .hidden : .visible)
         } else {
             content
-                .listRowSeparator(hideSeparators ? .hidden : .visible)
         }
     }
 }

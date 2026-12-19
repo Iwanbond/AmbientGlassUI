@@ -367,6 +367,9 @@ public struct AmbientChartPager<TrailingControl: View>: View {
         .frame(height: resolvedHeight, alignment: .top)
         .overlay(alignment: .topLeading) {
             if pageWidth > 1 {
+                // Do NOT wrap this HStack in `AmbientGlassContainer` (`GlassEffectContainer`):
+                // `GlassEffectContainer` alters child sizing/alignment and composites sibling
+                // Liquid Glass plates across `AmbientScreenEdgeSlide`'s offset and clip bounds.
                 HStack(alignment: .top, spacing: AmbientChartSlideMetrics.gap) {
                     ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
                         let isOffscreen = drag == 0 && abs(CGFloat(index) - page) >= 0.99
@@ -632,7 +635,7 @@ private struct AmbientChartPeriodCard: View {
         .padding(.vertical, 12)
         #endif
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(AmbientConditionalGlassCard(enabled: showsGlassChrome))
+        .modifier(AmbientPagerCardGlassChrome(isSizingProxy: !scrolls, isEnabled: showsGlassChrome))
         .preference(key: AmbientChartScrollEdgeKey.self, value: scrolls ? [pageIndex: scrollEdge] : [:])
         .onAppear { syncScrollPosition() }
         .onChange(of: data.buckets.last?.date) { _, _ in syncScrollPosition() }
@@ -842,15 +845,16 @@ private struct AmbientChartPeriodCard: View {
     }
 }
 
-private struct AmbientConditionalGlassCard: ViewModifier {
-    let enabled: Bool
+private struct AmbientPagerCardGlassChrome: ViewModifier {
+    let isSizingProxy: Bool
+    let isEnabled: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if enabled {
-            content.ambientGlassCard()
-        } else {
+        if isSizingProxy {
             content
+        } else {
+            content.ambientGlassCard(isEnabled: isEnabled)
         }
     }
 }

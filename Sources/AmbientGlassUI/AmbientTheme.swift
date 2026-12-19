@@ -125,14 +125,34 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         isAmbientGlass ? Color.white.opacity(0.85) : .secondary
     }
 
-    /// Translucent card fill used for fallback / Reduce Transparency surfaces.
+    /// Translucent card fill used for fallback glass surfaces.
     public var cardFillColor: Color {
         Color.white.opacity(0.09)
+    }
+
+    /// High-contrast dark opaque card fill when Reduce Transparency is enabled.
+    public var reducedTransparencyCardFillColor: Color {
+        Color(white: 0.12, opacity: 0.94)
+    }
+
+    /// Resolves the ambient card fill color accounting for Reduce Transparency.
+    public func cardFillColor(reduceTransparency: Bool) -> Color {
+        reduceTransparency ? reducedTransparencyCardFillColor : cardFillColor
     }
 
     /// Translucent row fill for inset-grouped lists over ambient gradients.
     public var listRowFillColor: Color {
         Color.white.opacity(0.095)
+    }
+
+    /// High-contrast dark row fill when Reduce Transparency is enabled.
+    public var reducedTransparencyListRowFillColor: Color {
+        Color(white: 0.12, opacity: 0.94)
+    }
+
+    /// Resolves the ambient list row fill color accounting for Reduce Transparency.
+    public func listRowFillColor(reduceTransparency: Bool) -> Color {
+        reduceTransparency ? reducedTransparencyListRowFillColor : listRowFillColor
     }
 
     /// Specular top-to-bottom hairline border for glass fallback and input fields.
@@ -361,5 +381,22 @@ public extension EnvironmentValues {
     var ambientTheme: AmbientTheme {
         get { self[AmbientThemeKey.self] }
         set { self[AmbientThemeKey.self] = newValue }
+    }
+}
+
+private struct AmbientFontModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    let style: Font.TextStyle
+    let weight: Font.Weight
+
+    func body(content: Content) -> some View {
+        content.font(theme.font(style, weight: weight))
+    }
+}
+
+public extension View {
+    /// Applies Manrope with Dynamic Type scaling in ambient themes and native SF Pro in `.standard`.
+    func ambientFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> some View {
+        modifier(AmbientFontModifier(style: style, weight: weight))
     }
 }
