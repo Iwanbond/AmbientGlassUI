@@ -635,7 +635,7 @@ private struct AmbientChartPeriodCard: View {
         .padding(.vertical, 12)
         #endif
         .frame(maxWidth: .infinity, alignment: .leading)
-        .ambientGlassCard(isEnabled: showsGlassChrome)
+        .modifier(AmbientPagerCardGlassChrome(isSizingProxy: !scrolls, isEnabled: showsGlassChrome))
         .preference(key: AmbientChartScrollEdgeKey.self, value: scrolls ? [pageIndex: scrollEdge] : [:])
         .onAppear { syncScrollPosition() }
         .onChange(of: data.buckets.last?.date) { _, _ in syncScrollPosition() }
@@ -842,6 +842,20 @@ private struct AmbientChartPeriodCard: View {
               let last = data.buckets.last?.date else { return }
         let target = Calendar.current.date(byAdding: .day, value: 1 - visibleDays, to: last) ?? last
         scrollDate = max(first, target)
+    }
+}
+
+private struct AmbientPagerCardGlassChrome: ViewModifier {
+    let isSizingProxy: Bool
+    let isEnabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isSizingProxy {
+            content
+        } else {
+            content.ambientGlassCard(isEnabled: isEnabled)
+        }
     }
 }
 
