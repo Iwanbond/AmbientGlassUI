@@ -290,4 +290,28 @@ struct AmbientGlassUITests {
             #expect(AmbientCapsuleActionStyle.resolvedTint(for: .mint, theme: theme) == .mint)
         }
     }
+
+    @Test("Harmonized icon palette provides calm theme-calibrated tones and roles across all themes")
+    func harmonizedIconPalette() {
+        #expect(AmbientIconTone.allCases == [.primary, .accent, .secondary, .warm, .highlight, .muted])
+        for theme in AmbientTheme.allCases {
+            for tone in AmbientIconTone.allCases {
+                let color = theme.iconColor(for: tone)
+                #expect(color == tone.color(for: theme))
+                #expect(color != .yellow)
+                #expect(color != .purple)
+                #expect(color != .pink)
+            }
+            for role in AmbientIconRole.allCases {
+                let color = theme.iconColor(for: role)
+                #expect(color == role.color(for: theme))
+                #expect(color != .yellow)
+                #expect(color != .purple)
+                #expect(color != .pink)
+            }
+            #expect(theme.iconColor(for: .primary) != theme.iconColor(for: .muted))
+        }
+        #expect(AmbientTheme.amberWood.iconColor(for: AmbientIconTone.primary) != AmbientTheme.cobalt.iconColor(for: AmbientIconTone.primary))
+        #expect(AmbientTheme.amberWood.iconColor(for: AmbientIconTone.accent) != AmbientTheme.cobalt.iconColor(for: AmbientIconTone.accent))
+    }
 }

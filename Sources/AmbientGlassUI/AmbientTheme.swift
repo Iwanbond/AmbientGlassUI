@@ -157,6 +157,73 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         isAmbientGlass ? Color.white.opacity(0.85) : .secondary
     }
 
+    /// Harmonized, theme-calibrated icon color for settings and hub list rows.
+    /// Avoids harsh neon primaries so rows integrate naturally on warm themes
+    /// like `.amberWood` and cool dark glass canvases alike.
+    public func iconColor(for tone: AmbientIconTone) -> Color {
+        switch self {
+        case .standard:
+            switch tone {
+            case .primary:   return Color(red: 0.16, green: 0.50, blue: 0.82)
+            case .accent:    return Color(red: 0.36, green: 0.44, blue: 0.76)
+            case .secondary: return Color(red: 0.18, green: 0.58, blue: 0.54)
+            case .warm:      return Color(red: 0.80, green: 0.48, blue: 0.22)
+            case .highlight: return Color(red: 0.64, green: 0.52, blue: 0.24)
+            case .muted:     return .secondary
+            }
+        case .cobalt:
+            switch tone {
+            case .primary:   return Color(red: 0.56, green: 0.78, blue: 1.00)
+            case .accent:    return Color(red: 0.62, green: 0.71, blue: 0.98)
+            case .secondary: return Color(red: 0.45, green: 0.82, blue: 0.80)
+            case .warm:      return Color(red: 0.91, green: 0.71, blue: 0.47)
+            case .highlight: return Color(red: 0.55, green: 0.84, blue: 0.93)
+            case .muted:     return Color(red: 0.72, green: 0.78, blue: 0.86)
+            }
+        case .emerald:
+            switch tone {
+            case .primary:   return Color(red: 0.48, green: 0.88, blue: 0.83)
+            case .accent:    return Color(red: 0.52, green: 0.84, blue: 0.68)
+            case .secondary: return Color(red: 0.54, green: 0.79, blue: 0.89)
+            case .warm:      return Color(red: 0.89, green: 0.75, blue: 0.50)
+            case .highlight: return Color(red: 0.68, green: 0.84, blue: 0.66)
+            case .muted:     return Color(red: 0.71, green: 0.79, blue: 0.78)
+            }
+        case .indigo:
+            switch tone {
+            case .primary:   return Color(red: 0.76, green: 0.70, blue: 0.98)
+            case .accent:    return Color(red: 0.64, green: 0.74, blue: 0.98)
+            case .secondary: return Color(red: 0.52, green: 0.81, blue: 0.84)
+            case .warm:      return Color(red: 0.90, green: 0.66, blue: 0.62)
+            case .highlight: return Color(red: 0.84, green: 0.72, blue: 0.94)
+            case .muted:     return Color(red: 0.75, green: 0.74, blue: 0.83)
+            }
+        case .slate:
+            switch tone {
+            case .primary:   return Color(red: 0.69, green: 0.79, blue: 0.90)
+            case .accent:    return Color(red: 0.79, green: 0.84, blue: 0.90)
+            case .secondary: return Color(red: 0.54, green: 0.78, blue: 0.79)
+            case .warm:      return Color(red: 0.86, green: 0.72, blue: 0.52)
+            case .highlight: return Color(red: 0.62, green: 0.80, blue: 0.72)
+            case .muted:     return Color(red: 0.70, green: 0.74, blue: 0.80)
+            }
+        case .amberWood:
+            switch tone {
+            case .primary:   return Color(red: 0.94, green: 0.77, blue: 0.54)
+            case .accent:    return Color(red: 0.92, green: 0.64, blue: 0.34)
+            case .secondary: return Color(red: 0.58, green: 0.76, blue: 0.65)
+            case .warm:      return Color(red: 0.87, green: 0.54, blue: 0.40)
+            case .highlight: return Color(red: 0.86, green: 0.73, blue: 0.48)
+            case .muted:     return Color(red: 0.76, green: 0.70, blue: 0.64)
+            }
+        }
+    }
+
+    /// Resolves a semantic `AmbientIconRole` against this theme's harmonized icon palette.
+    public func iconColor(for role: AmbientIconRole) -> Color {
+        role.color(for: self)
+    }
+
     /// Top-edge canvas color matching the upper gradient stop (used by progressive top blur).
     public var topEdgeColor: Color {
         gradientStops.first?.color ?? .clear
@@ -437,6 +504,20 @@ private struct AmbientFontModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.font(theme.font(style, weight: weight))
+    }
+}
+
+/// Harmonized icon palette tone calibrated per `AmbientTheme` for hub and settings lists.
+public enum AmbientIconTone: String, Sendable, CaseIterable {
+    case primary
+    case accent
+    case secondary
+    case warm
+    case highlight
+    case muted
+
+    public func color(for theme: AmbientTheme) -> Color {
+        theme.iconColor(for: self)
     }
 }
 

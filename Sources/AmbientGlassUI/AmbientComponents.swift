@@ -18,18 +18,25 @@ public enum AmbientIconRole: Sendable, CaseIterable {
     case destructive
 
     public var color: Color {
+        color(for: .standard)
+    }
+
+    /// Theme-calibrated harmonized color for this icon role.
+    public func color(for theme: AmbientTheme) -> Color {
         switch self {
-        case .accent:       return .accentColor
-        case .connectivity: return .cyan
-        case .security:     return .mint
-        case .routing:      return .orange
-        case .diagnostics:  return .teal
-        case .hint:         return .yellow
-        case .schedule:     return .pink
-        case .privacy:      return .indigo
-        case .media:        return .purple
-        case .system:       return Color(red: 0.78, green: 0.82, blue: 0.88)
-        case .destructive:  return Color(red: 1.0, green: 0.46, blue: 0.46)
+        case .accent:       return theme.iconColor(for: AmbientIconTone.accent)
+        case .connectivity: return theme.iconColor(for: .primary)
+        case .security:     return theme.iconColor(for: .secondary)
+        case .routing:      return theme.iconColor(for: .warm)
+        case .diagnostics:  return theme.iconColor(for: .secondary)
+        case .hint:         return theme.iconColor(for: .highlight)
+        case .schedule:     return theme.iconColor(for: .warm)
+        case .privacy:      return theme.iconColor(for: .muted)
+        case .media:        return theme.iconColor(for: AmbientIconTone.accent)
+        case .system:       return theme.iconColor(for: .muted)
+        case .destructive:  return theme.isAmbientGlass
+            ? Color(red: 1.0, green: 0.46, blue: 0.46)
+            : Color(red: 0.84, green: 0.27, blue: 0.27)
         }
     }
 }
@@ -39,6 +46,7 @@ public enum AmbientIconRole: Sendable, CaseIterable {
 /// Native dropdown `Picker` displaying all five `AmbientTheme` options with
 /// pre-rendered circular gradient swatches and native checkmark selection.
 public struct AmbientThemePicker: View {
+    @Environment(\.ambientTheme) private var theme
     @AppStorage private var themeRaw: String
     private let title: String
     private let icon: String
@@ -71,7 +79,7 @@ public struct AmbientThemePicker: View {
                 Text(title)
             } icon: {
                 Image(systemName: icon)
-                    .foregroundStyle(iconRole.color)
+                    .foregroundStyle(iconRole.color(for: theme))
                     .symbolRenderingMode(.hierarchical)
             }
         }
@@ -81,6 +89,7 @@ public struct AmbientThemePicker: View {
 /// Native `Toggle` controlling whether ambient cards and floating panels use Liquid Glass
 /// (`.glassEffect`) or flat smoked fills (`listRowFillColor`) matching list sections.
 public struct AmbientLiquidGlassToggle: View {
+    @Environment(\.ambientTheme) private var theme
     @AppStorage private var isLiquidGlassEnabled: Bool
     private let title: String
     private let icon: String
@@ -104,7 +113,7 @@ public struct AmbientLiquidGlassToggle: View {
                 Text(title)
             } icon: {
                 Image(systemName: icon)
-                    .foregroundStyle(iconRole.color)
+                    .foregroundStyle(iconRole.color(for: theme))
                     .symbolRenderingMode(.hierarchical)
             }
         }
@@ -244,8 +253,8 @@ public struct AmbientRow: View {
 
     private var resolvedIconColor: Color? {
         if let customColor { return customColor }
-        guard let role, role != .accent else { return nil }
-        return role.color
+        guard let role else { return nil }
+        return role.color(for: theme)
     }
 }
 
