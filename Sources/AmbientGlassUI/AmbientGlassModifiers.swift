@@ -60,6 +60,13 @@ public extension View {
     func ambientSheetChrome() -> some View {
         modifier(AmbientSheetChromeModifier())
     }
+
+    /// Standard screen chrome matching native iOS 26/27 Liquid Glass:
+    /// full-bleed `containerBackground` for `.navigation` plus native progressive
+    /// top-edge blur (`.scrollEdgeEffectStyle(.soft, for: .top)`) with zero material overlays.
+    func ambientScreen() -> some View {
+        modifier(AmbientScreenModifier())
+    }
 }
 
 /// Groups sibling Liquid Glass cards into a shared `GlassEffectContainer` sampling region
@@ -112,8 +119,8 @@ public enum AmbientBackgroundMotion {
 }
 
 /// Full-bleed dark-to-glow ambient canvas with a slow, low-power breathing light drift
-/// anchored in the lower half so the deep black top stays crisp.
-/// Automatically falls back to a static gradient when Reduce Motion is enabled.
+/// anchored in the mid-lower canvas so the top stays calm and the bottom under cards and
+/// tab bar never overexposes. Automatically falls back to a static gradient when Reduce Motion is enabled.
 public struct AmbientBackgroundView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let theme: AmbientTheme
@@ -132,20 +139,32 @@ public struct AmbientBackgroundView: View {
                     let span = max(proxy.size.width, proxy.size.height)
                     ZStack {
                         RadialGradient(
-                            colors: [theme.ambientGlowColor.opacity(0.22), .clear],
-                            center: UnitPoint(x: phase ? 0.22 : 0.78, y: phase ? 0.88 : 0.74),
+                            colors: [theme.ambientGlowColor.opacity(0.12), .clear],
+                            center: UnitPoint(x: phase ? 0.24 : 0.76, y: phase ? 0.78 : 0.64),
                             startRadius: span * 0.04,
-                            endRadius: span * 0.62
+                            endRadius: span * 0.58
                         )
                         RadialGradient(
-                            colors: [theme.ambientGlowColor.opacity(0.14), .clear],
-                            center: UnitPoint(x: phase ? 0.80 : 0.26, y: phase ? 0.68 : 0.94),
+                            colors: [theme.ambientGlowColor.opacity(0.07), .clear],
+                            center: UnitPoint(x: phase ? 0.78 : 0.28, y: phase ? 0.60 : 0.80),
                             startRadius: span * 0.02,
-                            endRadius: span * 0.52
+                            endRadius: span * 0.48
                         )
                     }
                     .allowsHitTesting(false)
                 }
+            }
+
+            if theme.isAmbientGlass {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.76),
+                        .init(color: Color.black.opacity(0.18), location: 1.00),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .allowsHitTesting(false)
             }
         }
         .onAppear {
@@ -369,5 +388,20 @@ private struct AmbientSheetChromeModifier: ViewModifier {
         content
             .ambientPageBackground()
             .ambientGlassTheme(theme)
+    }
+}
+
+private struct AmbientScreenModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ambientPageBackground()
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ambientPageBackground()
+        }
     }
 }

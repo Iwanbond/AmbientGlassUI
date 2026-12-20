@@ -624,7 +624,7 @@ private struct AmbientChartPeriodCard: View {
             if let footnote = data.footnote, !footnote.isEmpty {
                 Text(footnote)
                     .font(theme.font(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.secondaryTextColor)
             }
         }
         #if os(iOS)
@@ -650,12 +650,12 @@ private struct AmbientChartPeriodCard: View {
                 .font(theme.font(.caption, weight: .semibold))
                 #endif
                 .tracking(0.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.secondaryTextColor)
             Spacer(minLength: 8)
             if let subtitle = data.trailingSubtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(theme.font(.caption))
-                    .foregroundStyle(.tertiary)
+                    .font(theme.numericFont(.caption))
+                    .foregroundStyle(theme.tertiaryTextColor)
                     .lineLimit(1)
             }
             if let onRefresh {
@@ -682,17 +682,17 @@ private struct AmbientChartPeriodCard: View {
                         Circle().fill(col.color).frame(width: 8, height: 8)
                         Text(col.title)
                             .font(theme.font(.callout))
+                            .foregroundStyle(theme.primaryTextColor)
                             .lineLimit(1)
                     }
                     Text(col.value)
-                        .font(theme.font(.callout, weight: .medium))
-                        .monospacedDigit()
+                        .font(theme.numericFont(.callout, weight: .medium))
+                        .foregroundStyle(theme.primaryTextColor)
                         .contentTransition(.numericText())
                     if let secondary = col.secondaryValue, !secondary.isEmpty {
                         Text(secondary)
-                            .font(theme.font(.caption))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .font(theme.numericFont(.caption))
+                            .foregroundStyle(theme.secondaryTextColor)
                     }
                 }
             }
@@ -751,7 +751,9 @@ private struct AmbientChartPeriodCard: View {
                 AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
                 AxisValueLabel {
                     if let d = val.as(Double.self) {
-                        Text(formatYAxis(d)).font(.caption2)
+                        Text(formatYAxis(d))
+                            .font(theme.numericFont(.caption2))
+                            .foregroundStyle(theme.tertiaryTextColor)
                     }
                 }
             }
@@ -799,18 +801,18 @@ private struct AmbientChartPeriodCard: View {
     private func badgeView(_ badge: AmbientChartSelectionBadge) -> some View {
         VStack(spacing: 2) {
             Text(badge.totalText)
-                .font(theme.font(.caption, weight: .bold))
-                .foregroundStyle(.primary)
+                .font(theme.numericFont(.caption, weight: .bold))
+                .foregroundStyle(theme.primaryTextColor)
             if !badge.breakdown.isEmpty {
                 HStack(spacing: 4) {
                     ForEach(Array(badge.breakdown.enumerated()), id: \.offset) { idx, part in
                         if idx > 0 {
-                            Text("+").foregroundStyle(.secondary)
+                            Text("+").foregroundStyle(theme.secondaryTextColor)
                         }
                         Text(part.text).foregroundStyle(part.color)
                     }
                 }
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 9, weight: .semibold).monospacedDigit())
             }
         }
         .padding(.horizontal, 7)

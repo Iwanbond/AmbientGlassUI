@@ -34,12 +34,12 @@ struct AmbientGlassUITests {
         #expect(theme.chartTotalColor == .secondary)
     }
 
-    @Test("Ambient glass themes provide dark scheme, 5 deep-black-top gradient stops, dark glass tints, and custom font")
+    @Test("Ambient glass themes provide dark scheme, 5 balanced gradient stops, dark glass tints, and unified SF Pro typography")
     func ambientGlassThemesContract() {
         let customThemes: [AmbientTheme] = [.cobalt, .emerald, .indigo, .slate, .amberWood]
         for theme in customThemes {
             #expect(theme.isAmbientGlass)
-            #expect(theme.usesCustomFont)
+            #expect(!theme.usesCustomFont)
             #expect(theme.preferredColorScheme == .dark)
             #expect(theme.accentTint != nil)
             #expect(theme.gradientStops.count == 5)
@@ -47,11 +47,17 @@ struct AmbientGlassUITests {
             #expect(theme.gradientStops[1].location >= 0.25)
             #expect(theme.gradientStops.last?.location == 1.0)
             #expect(theme.ambientGlowColor != .clear)
-            #expect(theme.cardGlassTint == Color.black.opacity(0.36))
-            #expect(theme.floatingGlassTint == Color.black.opacity(0.52))
-            #expect(theme.cardFillColor == Color.black.opacity(0.38))
-            #expect(theme.listRowFillColor == Color.black.opacity(0.40))
-            #expect(theme.baseEnvironmentFont != nil)
+            #expect(theme.topEdgeColor != .clear)
+            #expect(theme.primaryTextColor == Color.white.opacity(0.96))
+            #expect(theme.secondaryTextColor == Color.white.opacity(0.80))
+            #expect(theme.tertiaryTextColor == Color.white.opacity(0.58))
+            #expect(theme.cardGlassTint == Color.black.opacity(0.24))
+            #expect(theme.floatingGlassTint == Color.black.opacity(0.38))
+            #expect(theme.cardFillColor == Color.black.opacity(0.28))
+            #expect(theme.listRowFillColor == Color.black.opacity(0.30))
+            #expect(theme.baseEnvironmentFont == nil)
+            #expect(theme.font(.body) == Font.system(.body, design: .default).weight(.regular))
+            #expect(theme.numericFont(.callout, weight: .semibold) == Font.system(.callout, design: .default).weight(.semibold).monospacedDigit())
             #expect(theme.chartPrimaryColor != .green)
             #expect(theme.chartSecondaryColor != .orange)
             #expect(theme.chartTotalColor != .secondary)
@@ -87,6 +93,25 @@ struct AmbientGlassUITests {
         for role in AmbientIconRole.allCases {
             _ = role.color
         }
+    }
+
+    @Test("Text roles and dashed checkbox geometry contract are well-formed")
+    func textRolesAndDashedRing() {
+        #expect(AmbientTextRole.allCases == [.primary, .secondary, .tertiary])
+        for theme in AmbientTheme.allCases {
+            for role in AmbientTextRole.allCases {
+                _ = role.color(for: theme)
+            }
+        }
+        #expect(AmbientTheme.standard.primaryTextColor == .primary)
+        #expect(AmbientTheme.standard.secondaryTextColor == .secondary)
+
+        let pattern = AmbientDashedCircleStyle.dashPattern(diameter: 26, segments: 12)
+        #expect(pattern.count == 2)
+        #expect(pattern[0] > 0)
+        #expect(pattern[1] > pattern[0])
+        let total = (pattern[0] + pattern[1]) * 12
+        #expect(abs(total - (.pi * 26)) < 0.01)
     }
 
     @Test("Localized theme titles resolve in English and Russian")

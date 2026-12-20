@@ -111,12 +111,12 @@ public struct AmbientCard<Content: View>: View {
                         .font(theme.font(.caption, weight: .semibold))
                         #endif
                         .tracking(0.5)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.secondaryTextColor)
                     Spacer(minLength: 8)
                     if let trailing, !trailing.isEmpty {
                         Text(trailing)
-                            .font(theme.font(.caption))
-                            .foregroundStyle(.tertiary)
+                            .font(theme.numericFont(.caption, weight: .medium))
+                            .foregroundStyle(theme.secondaryTextColor)
                     }
                 }
             }
@@ -180,10 +180,11 @@ public struct AmbientRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
+                        .foregroundStyle(theme.primaryTextColor)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
                             .font(theme.font(.footnote))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.secondaryTextColor)
                     }
                 }
             } icon: {
@@ -201,8 +202,8 @@ public struct AmbientRow: View {
             if let trailing, !trailing.isEmpty {
                 Spacer(minLength: 8)
                 Text(trailing)
-                    .font(theme.font(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .font(theme.numericFont(.subheadline))
+                    .foregroundStyle(theme.secondaryTextColor)
             }
         }
         .padding(.vertical, 2)
@@ -234,7 +235,7 @@ public enum AmbientStatusTone: Sendable {
         case .negative:
             return theme.isAmbientGlass ? Color(red: 1.00, green: 0.46, blue: 0.46) : .red
         case .neutral:
-            return theme.isAmbientGlass ? Color.white.opacity(0.65) : .secondary
+            return theme.isAmbientGlass ? Color.white.opacity(0.84) : .secondary
         case .info:
             return theme.accentTint ?? .accentColor
         }
@@ -255,7 +256,7 @@ public struct AmbientBadge: View {
     public var body: some View {
         let tint = tone.color(for: theme)
         Text(text)
-            .font(theme.font(.caption2, weight: .semibold))
+            .font(theme.numericFont(.caption2, weight: .semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -292,6 +293,37 @@ public struct AmbientStatusDot: View {
         Circle()
             .fill(tone.color(for: theme))
             .frame(width: size, height: size)
+    }
+}
+
+/// Geometry helper producing evenly spaced, seamless round-capped dashed ring strokes
+/// for task & subtask checkboxes across AmbientGlassUI apps.
+public enum AmbientDashedCircleStyle {
+    public static func dashPattern(
+        diameter: CGFloat,
+        segments: Int = 12,
+        dashRatio: CGFloat = 0.34
+    ) -> [CGFloat] {
+        let count = max(4, segments)
+        let circumference = CGFloat.pi * max(4, diameter)
+        let pitch = circumference / CGFloat(count)
+        let clampedRatio = min(max(dashRatio, 0.18), 0.55)
+        let dash = pitch * clampedRatio
+        let gap = pitch - dash
+        return [dash, gap]
+    }
+
+    public static func strokeStyle(
+        diameter: CGFloat,
+        lineWidth: CGFloat = 2.0,
+        segments: Int = 12,
+        dashRatio: CGFloat = 0.34
+    ) -> StrokeStyle {
+        StrokeStyle(
+            lineWidth: lineWidth,
+            lineCap: .round,
+            dash: dashPattern(diameter: diameter, segments: segments, dashRatio: dashRatio)
+        )
     }
 }
 
@@ -368,11 +400,12 @@ public struct AmbientEmptyState<Actions: View>: View {
             }
             Text(title)
                 .font(theme.font(.headline, weight: .semibold))
+                .foregroundStyle(theme.primaryTextColor)
                 .multilineTextAlignment(.center)
             if let description, !description.isEmpty {
                 Text(description)
                     .font(theme.font(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.secondaryTextColor)
                     .multilineTextAlignment(.center)
             }
             actions
