@@ -315,26 +315,18 @@ struct AmbientGlassUITests {
         #expect(AmbientTheme.amberWood.iconColor(for: AmbientIconTone.accent) != AmbientTheme.cobalt.iconColor(for: AmbientIconTone.accent))
     }
 
-    @Test("Tab bar switches to frosted blur when Liquid Glass is disabled and opaque when Reduce Transparency is on")
+    @Test("Native TabView switches to frosted blur when Liquid Glass is disabled and opaque when Reduce Transparency is on")
     func tabBarAppearanceModeContract() {
         #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: true, reduceTransparency: false) == .liquidGlass)
-        #expect(!AmbientTabBarAppearanceMode.liquidGlass.usesCustomFloatingBar)
-
         #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: false, reduceTransparency: false) == .frostedBlur)
-        #expect(AmbientTabBarAppearanceMode.frostedBlur.usesCustomFloatingBar)
-
         #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: true, reduceTransparency: true) == .opaque)
         #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: false, reduceTransparency: true) == .opaque)
-        #expect(AmbientTabBarAppearanceMode.opaque.usesCustomFloatingBar)
 
         for theme in AmbientTheme.allCases where theme.isAmbientGlass {
             #expect(theme.opaqueTabBarBackgroundColor != .clear)
-            #expect(theme.frostedTabBarTint != .clear)
             #expect(theme.frostedSurfaceTint != .clear)
         }
-        #expect(AmbientTheme.standard.frostedTabBarTint == .clear)
         #expect(AmbientTheme.standard.frostedSurfaceTint == .clear)
         #expect(AmbientTheme.amberWood.opaqueTabBarBackgroundColor != AmbientTheme.cobalt.opaqueTabBarBackgroundColor)
-        #expect(AmbientTheme.amberWood.frostedTabBarTint != AmbientTheme.cobalt.frostedTabBarTint)
     }
 }

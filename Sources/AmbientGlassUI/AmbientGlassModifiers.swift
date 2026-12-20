@@ -79,20 +79,19 @@ public extension View {
         modifier(AmbientScreenModifier())
     }
 
-    /// Applies tab bar visibility policy for the active Liquid Glass setting:
-    /// hides the system Liquid Glass tab bar when a frosted-blur or opaque floating
-    /// capsule tab bar is active on compact width so scrolling content blurs softly
-    /// behind the capsule without UIKit's black `isTranslucent = false` cutout.
+    /// Applies native SwiftUI iOS `TabView` chrome policy for the active Liquid Glass setting:
+    /// leaves the system `TabView` completely untouched when Liquid Glass is enabled, and
+    /// applies native frosted blur (`.regularMaterial`) or an opaque Reduce Transparency
+    /// fallback via `.toolbarBackground(..., for: .tabBar)` when disabled.
     func ambientTabBarChrome() -> some View {
         modifier(AmbientTabBarChromeModifier())
     }
 }
 
-/// Tab bar chrome policy driven by the Liquid Glass toggle and Reduce Transparency.
-/// - `.liquidGlass`: native iOS 26/27 clear refracting Liquid Glass floating capsule.
-/// - `.frostedBlur`: floating capsule using native Gaussian blur material (`.regularMaterial`)
-///   so turning off Liquid Glass swaps glass transparency for soft frosted blur.
-/// - `.opaque`: floating capsule with an opaque theme-matched surface for Reduce Transparency.
+/// Native iOS `TabView` chrome policy driven by the Liquid Glass toggle and Reduce Transparency.
+/// - `.liquidGlass`: untouched native iOS Liquid Glass `TabView`.
+/// - `.frostedBlur`: native system `TabView` with frosted material blur (`.regularMaterial`).
+/// - `.opaque`: native system `TabView` with an opaque theme-matched fallback for Reduce Transparency.
 public enum AmbientTabBarAppearanceMode: Equatable, Sendable {
     case liquidGlass
     case frostedBlur
@@ -106,10 +105,6 @@ public enum AmbientTabBarAppearanceMode: Equatable, Sendable {
             return .opaque
         }
         return isLiquidGlassEnabled ? .liquidGlass : .frostedBlur
-    }
-
-    public var usesCustomFloatingBar: Bool {
-        self != .liquidGlass
     }
 }
 
@@ -497,25 +492,40 @@ private struct AmbientScreenModifier: ViewModifier {
 }
 
 private struct AmbientTabBarChromeModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
     @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    private var hidesSystemGlassTabBar: Bool {
-        #if os(iOS)
-        horizontalSizeClass == .compact && AmbientTabBarAppearanceMode.resolve(
+    private var mode: AmbientTabBarAppearanceMode {
+        AmbientTabBarAppearanceMode.resolve(
             isLiquidGlassEnabled: isLiquidGlassEnabled,
             reduceTransparency: reduceTransparency
-        ).usesCustomFloatingBar
-        #else
-        false
-        #endif
+        )
     }
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content
-            .toolbarVisibility(hidesSystemGlassTabBar ? .hidden : .visible, for: .tabBar)
+        let configured = content.background {
+            switch mode {
+            case .liquidGlass:
+                Color.clear
+            case .frostedBlur:
+                Color.clear
+                    .toolbarBackground(.regularMaterial, for: .tabBar)
+                    .toolbarBackgroundVisibility(.visible, for: .tabBar)
+                    .toolbarColorScheme(theme.preferredColorScheme, for: .tabBar)
+            case .opaque:
+                Color.clear
+                    .toolbarBackground(theme.opaqueTabBarBackgroundColor, for: .tabBar)
+                    .toolbarBackgroundVisibility(.visible, for: .tabBar)
+                    .toolbarColorScheme(theme.preferredColorScheme, for: .tabBar)
+            }
+        }
+        if #available(iOS 26.0, *) {
+            configured.scrollEdgeEffectStyle(mode == .frostedBlur ? .soft : nil, for: .bottom)
+        } else {
+            configured
+        }
         #else
         content
         #endif

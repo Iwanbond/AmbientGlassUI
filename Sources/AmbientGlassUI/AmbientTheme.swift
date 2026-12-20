@@ -295,8 +295,7 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         reduceTransparency ? reducedTransparencyListRowFillColor : listRowFillColor
     }
 
-    /// Calm, opaque tab bar background color used when Reduce Transparency is active
-    /// (and as a subtle base tint for the frosted-blur floating tab bar).
+    /// Calm, opaque tab bar background color used when Reduce Transparency is active.
     public var opaqueTabBarBackgroundColor: Color {
         switch self {
         case .standard:
@@ -315,24 +314,10 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Subtle theme-harmonized tint layered over `.regularMaterial` on a floating
-    /// frosted-blur tab bar when Liquid Glass is disabled.
-    public var frostedTabBarTint: Color {
-        isAmbientGlass ? opaqueTabBarBackgroundColor.opacity(0.26) : .clear
-    }
-
     /// Subtle smoked tint layered over `.regularMaterial` on floating panels/toasts
     /// when Liquid Glass is disabled.
     public var frostedSurfaceTint: Color {
         isAmbientGlass ? Color.black.opacity(0.22) : .clear
-    }
-
-    /// Soft inner capsule highlight for the active item inside a floating frosted tab bar.
-    public func frostedTabBarSelectionFill(reduceTransparency: Bool) -> Color {
-        if isAmbientGlass {
-            return Color.white.opacity(reduceTransparency ? 0.16 : 0.13)
-        }
-        return Color.primary.opacity(reduceTransparency ? 0.14 : 0.10)
     }
 
     /// Delicate top-to-bottom specular hairline border for dark smoked glass surfaces.
