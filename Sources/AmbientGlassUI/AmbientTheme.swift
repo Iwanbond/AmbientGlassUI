@@ -21,6 +21,9 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     /// Default `UserDefaults` key used by `.ambientGlassRoot()` and `AmbientThemePicker`.
     public static let defaultStorageKey = "ambientGlassTheme"
 
+    /// Default `UserDefaults` key used by `.ambientGlassRoot()` and `AmbientLiquidGlassToggle`.
+    public static let defaultLiquidGlassStorageKey = "ambientGlassLiquidGlassEnabled"
+
     public var id: String { rawValue }
 
     /// Localized display name (`en` / `ru` bundled in `Bundle.module`).
@@ -186,17 +189,17 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
 
     /// Smoked dark tint applied to `.clear` Liquid Glass cards — balanced so text and glow stay crisp.
     public var cardGlassTint: Color {
-        Color.black.opacity(0.24)
+        Color.black.opacity(0.36)
     }
 
     /// Deeper smoked dark tint applied to `.regular` floating Liquid Glass chrome.
     public var floatingGlassTint: Color {
-        Color.black.opacity(0.38)
+        Color.black.opacity(0.52)
     }
 
     /// Dark translucent card fill used for fallback glass surfaces.
     public var cardFillColor: Color {
-        Color.black.opacity(0.28)
+        Color.black.opacity(0.38)
     }
 
     /// High-contrast obsidian opaque card fill when Reduce Transparency is enabled.
@@ -209,9 +212,10 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         reduceTransparency ? reducedTransparencyCardFillColor : cardFillColor
     }
 
-    /// Dark translucent row fill for inset-grouped lists over ambient gradients.
+    /// Dark translucent row fill for inset-grouped lists over ambient gradients
+    /// (also used for cards and floating panels when Liquid Glass is disabled).
     public var listRowFillColor: Color {
-        Color.black.opacity(0.30)
+        Color.black.opacity(0.40)
     }
 
     /// High-contrast opaque obsidian row fill when Reduce Transparency is enabled.
@@ -408,10 +412,21 @@ private struct AmbientThemeKey: EnvironmentKey {
     static let defaultValue: AmbientTheme = .standard
 }
 
+private struct AmbientLiquidGlassEnabledKey: EnvironmentKey {
+    static let defaultValue: Bool = true
+}
+
 public extension EnvironmentValues {
     var ambientTheme: AmbientTheme {
         get { self[AmbientThemeKey.self] }
         set { self[AmbientThemeKey.self] = newValue }
+    }
+
+    /// Controls whether ambient cards and floating panels render with native Liquid Glass
+    /// (`true`, default) or with the flat smoked dark fill matching list sections (`false`).
+    var isLiquidGlassEnabled: Bool {
+        get { self[AmbientLiquidGlassEnabledKey.self] }
+        set { self[AmbientLiquidGlassEnabledKey.self] = newValue }
     }
 }
 

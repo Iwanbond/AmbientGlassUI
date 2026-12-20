@@ -14,6 +14,7 @@ A lightweight SwiftUI design system package for iOS and macOS featuring balanced
 - **Native Liquid Glass with performance in mind**:
   - Uses `.glassEffect(.clear / .regular, in:)` and `GlassEffectContainer` (`AmbientGlassContainer`) on iOS 26+ / macOS 26+.
   - Avoids offscreen `.shadow` passes over translucent glass and avoids nested glass inside cards (`ambientCapsuleAction()`).
+  - Includes an opt-out Liquid Glass toggle (`AmbientLiquidGlassToggle` / `@Environment(\.isLiquidGlassEnabled)`, enabled by default and persisted via `@AppStorage`). When turned off, `ambientGlassCard`, `ambientFloatingGlass`, and `AmbientGlassContainer` render clean flat smoked fills (`listRowFillColor`, matching list sections) without `.glassEffect`, `.ultraThinMaterial`, `GlassEffectContainer`, or white hairline borders.
   - Automatically falls back to lightweight frosted surfaces when `accessibilityReduceTransparency` is enabled or on iOS 18–25 / macOS 15.
 - **Unified native SF Pro typography**:
   - Pure system SF Pro Dynamic Type scale (`theme.font(_:weight:)`) and tabular monospaced digits (`theme.numericFont(_:weight:)` / `.ambientNumericFont(_:weight:)`) across all themes, with zero font-family mismatch against system controls.
@@ -64,12 +65,13 @@ struct MyApp: App {
 }
 ```
 
-### 2. Add the native theme picker to Settings
+### 2. Add the native theme picker and Liquid Glass toggle to Settings
 
 ```swift
 List {
     Section("Display") {
         AmbientThemePicker()
+        AmbientLiquidGlassToggle()
     }
     .ambientListRowBackground()
 }

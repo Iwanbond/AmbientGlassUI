@@ -78,6 +78,39 @@ public struct AmbientThemePicker: View {
     }
 }
 
+/// Native `Toggle` controlling whether ambient cards and floating panels use Liquid Glass
+/// (`.glassEffect`) or flat smoked fills (`listRowFillColor`) matching list sections.
+public struct AmbientLiquidGlassToggle: View {
+    @AppStorage private var isLiquidGlassEnabled: Bool
+    private let title: String
+    private let icon: String
+    private let iconRole: AmbientIconRole
+
+    public init(
+        title: String? = nil,
+        icon: String = "sparkles",
+        iconRole: AmbientIconRole = .connectivity,
+        storageKey: String = AmbientTheme.defaultLiquidGlassStorageKey
+    ) {
+        self.title = title ?? AmbientStrings.localized("Liquid Glass")
+        self.icon = icon
+        self.iconRole = iconRole
+        _isLiquidGlassEnabled = AppStorage(wrappedValue: true, storageKey)
+    }
+
+    public var body: some View {
+        Toggle(isOn: $isLiquidGlassEnabled) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon)
+                    .foregroundStyle(iconRole.color)
+                    .symbolRenderingMode(.hierarchical)
+            }
+        }
+    }
+}
+
 // MARK: - Card & Row
 
 /// Reusable glass card container with an uppercase header and optional trailing caption.

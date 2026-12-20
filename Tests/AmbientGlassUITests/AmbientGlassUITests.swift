@@ -51,10 +51,10 @@ struct AmbientGlassUITests {
             #expect(theme.primaryTextColor == Color.white.opacity(0.96))
             #expect(theme.secondaryTextColor == Color.white.opacity(0.80))
             #expect(theme.tertiaryTextColor == Color.white.opacity(0.58))
-            #expect(theme.cardGlassTint == Color.black.opacity(0.24))
-            #expect(theme.floatingGlassTint == Color.black.opacity(0.38))
-            #expect(theme.cardFillColor == Color.black.opacity(0.28))
-            #expect(theme.listRowFillColor == Color.black.opacity(0.30))
+            #expect(theme.cardGlassTint == Color.black.opacity(0.36))
+            #expect(theme.floatingGlassTint == Color.black.opacity(0.52))
+            #expect(theme.cardFillColor == Color.black.opacity(0.38))
+            #expect(theme.listRowFillColor == Color.black.opacity(0.40))
             #expect(theme.baseEnvironmentFont == nil)
             #expect(theme.font(.body) == Font.system(.body, design: .default).weight(.regular))
             #expect(theme.numericFont(.callout, weight: .semibold) == Font.system(.callout, design: .default).weight(.semibold).monospacedDigit())
@@ -123,6 +123,7 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.indigo.title == "Indigo")
             #expect(AmbientTheme.slate.title == "Slate")
             #expect(AmbientTheme.amberWood.title == "Amber Wood")
+            #expect(AmbientStrings.localized("Liquid Glass") == "Liquid Glass")
         }
         AmbientStrings.$localeOverride.withValue(Locale(identifier: "ru")) {
             #expect(AmbientTheme.standard.title == "Стандартный")
@@ -131,7 +132,91 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.indigo.title == "Индиго")
             #expect(AmbientTheme.slate.title == "Графит")
             #expect(AmbientTheme.amberWood.title == "Янтарное дерево")
+            #expect(AmbientStrings.localized("Liquid Glass") == "Жидкое стекло")
         }
+    }
+
+    @Test("Liquid Glass toggle defaults to enabled and flat smoked mode disables glass surfaces and container")
+    func liquidGlassToggleContract() {
+        #expect(!AmbientTheme.defaultLiquidGlassStorageKey.isEmpty)
+        #expect(AmbientTheme.defaultLiquidGlassStorageKey != AmbientTheme.defaultStorageKey)
+
+        var env = EnvironmentValues()
+        #expect(env.isLiquidGlassEnabled)
+        env.isLiquidGlassEnabled = false
+        #expect(!env.isLiquidGlassEnabled)
+
+        #expect(
+            AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: false,
+                isLiquidGlassEnabled: true,
+                reduceTransparency: false
+            ) == .standard
+        )
+        #expect(
+            AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: false,
+                isLiquidGlassEnabled: false,
+                reduceTransparency: false
+            ) == .standard
+        )
+        #expect(
+            AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: true,
+                reduceTransparency: false
+            ) == .liquidGlass
+        )
+        #expect(
+            AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: true,
+                reduceTransparency: true
+            ) == .reducedTransparency
+        )
+        #expect(
+            AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: false,
+                reduceTransparency: false
+            ) == .flatSmoked
+        )
+        #expect(
+            AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: false,
+                reduceTransparency: true
+            ) == .flatSmoked
+        )
+
+        #expect(
+            AmbientGlassContainer<EmptyView>.shouldUseGlassContainer(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: true,
+                reduceTransparency: false
+            )
+        )
+        #expect(
+            !AmbientGlassContainer<EmptyView>.shouldUseGlassContainer(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: false,
+                reduceTransparency: false
+            )
+        )
+        #expect(
+            !AmbientGlassContainer<EmptyView>.shouldUseGlassContainer(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: true,
+                reduceTransparency: true
+            )
+        )
+        #expect(
+            !AmbientGlassContainer<EmptyView>.shouldUseGlassContainer(
+                isAmbientGlass: false,
+                isLiquidGlassEnabled: true,
+                reduceTransparency: false
+            )
+        )
     }
 
     @Test("Reduce Transparency resolves opaque high-contrast fills distinct from translucent glass fills")

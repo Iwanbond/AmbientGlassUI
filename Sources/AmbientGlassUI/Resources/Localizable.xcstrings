@@ -56,6 +56,17 @@
         }
       }
     },
+    "Liquid Glass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жидкое стекло"
+          }
+        }
+      }
+    },
     "Slate" : {
       "extractionState" : "manual",
       "localizations" : {

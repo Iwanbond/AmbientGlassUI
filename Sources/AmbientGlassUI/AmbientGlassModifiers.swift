@@ -6,16 +6,26 @@ import AppKit
 #endif
 
 public extension View {
-    /// Injects the persisted `AmbientTheme` (environment value, custom font, accent tint,
-    /// and dark color scheme) at the root of an app or scene.
-    func ambientGlassRoot(storageKey: String = AmbientTheme.defaultStorageKey) -> some View {
-        modifier(AmbientGlassRootModifier(storageKey: storageKey))
+    /// Injects the persisted `AmbientTheme` and Liquid Glass toggle state (environment values,
+    /// custom font, accent tint, and dark color scheme) at the root of an app or scene.
+    func ambientGlassRoot(
+        storageKey: String = AmbientTheme.defaultStorageKey,
+        liquidGlassStorageKey: String = AmbientTheme.defaultLiquidGlassStorageKey
+    ) -> some View {
+        modifier(
+            AmbientGlassRootModifier(
+                storageKey: storageKey,
+                liquidGlassStorageKey: liquidGlassStorageKey
+            )
+        )
     }
 
-    /// Injects an explicit `AmbientTheme` value (useful for previews or custom state stores).
-    func ambientGlassTheme(_ theme: AmbientTheme) -> some View {
+    /// Injects an explicit `AmbientTheme` value and Liquid Glass toggle state
+    /// (useful for previews or custom state stores).
+    func ambientGlassTheme(_ theme: AmbientTheme, isLiquidGlassEnabled: Bool = true) -> some View {
         self
             .environment(\.ambientTheme, theme)
+            .environment(\.isLiquidGlassEnabled, isLiquidGlassEnabled)
             .environment(\.font, theme.baseEnvironmentFont)
             .tint(theme.accentTint)
             .preferredColorScheme(theme.preferredColorScheme)
@@ -69,10 +79,31 @@ public extension View {
     }
 }
 
+/// Surface rendering policy for ambient cards and floating panels.
+public enum AmbientGlassSurfaceMode: Equatable, Sendable {
+    case standard
+    case flatSmoked
+    case reducedTransparency
+    case liquidGlass
+
+    public static func resolve(
+        isAmbientGlass: Bool,
+        isLiquidGlassEnabled: Bool,
+        reduceTransparency: Bool
+    ) -> Self {
+        guard isAmbientGlass else { return .standard }
+        if !isLiquidGlassEnabled { return .flatSmoked }
+        if reduceTransparency { return .reducedTransparency }
+        return .liquidGlass
+    }
+}
+
 /// Groups sibling Liquid Glass cards into a shared `GlassEffectContainer` sampling region
-/// on iOS 26+ / macOS 26+ when an ambient theme is active and Reduce Transparency is off.
+/// on iOS 26+ / macOS 26+ when an ambient theme is active, Liquid Glass is enabled, and
+/// Reduce Transparency is off.
 public struct AmbientGlassContainer<Content: View>: View {
     @Environment(\.ambientTheme) private var theme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private let spacing: CGFloat
     private let content: Content
@@ -82,8 +113,24 @@ public struct AmbientGlassContainer<Content: View>: View {
         self.content = content()
     }
 
+    public static func shouldUseGlassContainer(
+        isAmbientGlass: Bool,
+        isLiquidGlassEnabled: Bool,
+        reduceTransparency: Bool
+    ) -> Bool {
+        AmbientGlassSurfaceMode.resolve(
+            isAmbientGlass: isAmbientGlass,
+            isLiquidGlassEnabled: isLiquidGlassEnabled,
+            reduceTransparency: reduceTransparency
+        ) == .liquidGlass
+    }
+
     public var body: some View {
-        if theme.isAmbientGlass && !reduceTransparency {
+        if Self.shouldUseGlassContainer(
+            isAmbientGlass: theme.isAmbientGlass,
+            isLiquidGlassEnabled: isLiquidGlassEnabled,
+            reduceTransparency: reduceTransparency
+        ) {
             if #available(iOS 26.0, macOS 26.0, *) {
                 GlassEffectContainer(spacing: spacing) {
                     content
@@ -99,13 +146,18 @@ public struct AmbientGlassContainer<Content: View>: View {
 
 private struct AmbientGlassRootModifier: ViewModifier {
     @AppStorage private var themeRaw: String
+    @AppStorage private var isLiquidGlassEnabled: Bool
 
-    init(storageKey: String) {
+    init(storageKey: String, liquidGlassStorageKey: String) {
         _themeRaw = AppStorage(wrappedValue: AmbientTheme.standard.rawValue, storageKey)
+        _isLiquidGlassEnabled = AppStorage(wrappedValue: true, liquidGlassStorageKey)
     }
 
     func body(content: Content) -> some View {
-        content.ambientGlassTheme(AmbientTheme.resolve(themeRaw))
+        content.ambientGlassTheme(
+            AmbientTheme.resolve(themeRaw),
+            isLiquidGlassEnabled: isLiquidGlassEnabled
+        )
     }
 }
 
@@ -212,6 +264,7 @@ private struct AmbientPageBackgroundModifier: ViewModifier {
 
 private struct AmbientGlassCardModifier: ViewModifier {
     @Environment(\.ambientTheme) private var theme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let cornerRadius: CGFloat
     var isEnabled: Bool = true
@@ -227,23 +280,36 @@ private struct AmbientGlassCardModifier: ViewModifier {
             #else
             let shape = RoundedRectangle(cornerRadius: cornerRadius + 4, style: .continuous)
             #endif
-            if reduceTransparency {
+            switch AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: isLiquidGlassEnabled,
+                reduceTransparency: reduceTransparency
+            ) {
+            case .flatSmoked:
+                content
+                    .background(
+                        isEnabled ? theme.listRowFillColor(reduceTransparency: reduceTransparency) : Color.clear,
+                        in: shape
+                    )
+            case .reducedTransparency:
                 content
                     .background(isEnabled ? theme.reducedTransparencyCardFillColor : Color.clear, in: shape)
                     .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
-            } else if #available(iOS 26.0, macOS 26.0, *) {
-                content
-                    .glassEffect(isEnabled ? .clear.tint(theme.cardGlassTint) : .identity, in: shape)
-                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.65 : 0))
-            } else {
-                content
-                    .background {
-                        if isEnabled {
-                            shape.fill(.ultraThinMaterial)
-                            shape.fill(theme.cardFillColor)
+            case .liquidGlass, .standard:
+                if #available(iOS 26.0, macOS 26.0, *) {
+                    content
+                        .glassEffect(isEnabled ? .clear.tint(theme.cardGlassTint) : .identity, in: shape)
+                        .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.65 : 0))
+                } else {
+                    content
+                        .background {
+                            if isEnabled {
+                                shape.fill(.ultraThinMaterial)
+                                shape.fill(theme.cardFillColor)
+                            }
                         }
-                    }
-                    .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
+                        .overlay(shape.strokeBorder(theme.cardBorderGradient, lineWidth: isEnabled ? 0.75 : 0))
+                }
             }
         } else {
             #if os(iOS)
@@ -266,24 +332,35 @@ private struct AmbientGlassCardModifier: ViewModifier {
 
 private struct AmbientFloatingGlassModifier<S: Shape>: ViewModifier {
     @Environment(\.ambientTheme) private var theme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let shape: S
 
     func body(content: Content) -> some View {
         if theme.isAmbientGlass {
-            if reduceTransparency {
+            switch AmbientGlassSurfaceMode.resolve(
+                isAmbientGlass: true,
+                isLiquidGlassEnabled: isLiquidGlassEnabled,
+                reduceTransparency: reduceTransparency
+            ) {
+            case .flatSmoked:
+                content
+                    .background(theme.listRowFillColor(reduceTransparency: reduceTransparency), in: shape)
+            case .reducedTransparency:
                 content
                     .background(theme.reducedTransparencyCardFillColor, in: shape)
                     .overlay(shape.stroke(theme.cardBorderGradient, lineWidth: 0.75))
-            } else if #available(iOS 26.0, macOS 26.0, *) {
-                content
-                    .glassEffect(.regular.tint(theme.floatingGlassTint), in: shape)
-                    .overlay(shape.stroke(theme.cardBorderGradient, lineWidth: 0.65))
-            } else {
-                content
-                    .background(.ultraThinMaterial, in: shape)
-                    .background(theme.cardFillColor, in: shape)
-                    .overlay(shape.stroke(theme.cardBorderGradient, lineWidth: 0.75))
+            case .liquidGlass, .standard:
+                if #available(iOS 26.0, macOS 26.0, *) {
+                    content
+                        .glassEffect(.regular.tint(theme.floatingGlassTint), in: shape)
+                        .overlay(shape.stroke(theme.cardBorderGradient, lineWidth: 0.65))
+                } else {
+                    content
+                        .background(.ultraThinMaterial, in: shape)
+                        .background(theme.cardFillColor, in: shape)
+                        .overlay(shape.stroke(theme.cardBorderGradient, lineWidth: 0.75))
+                }
             }
         } else {
             #if os(iOS)
@@ -383,11 +460,12 @@ private struct AmbientCapsuleActionButtonStyle: ButtonStyle {
 
 private struct AmbientSheetChromeModifier: ViewModifier {
     @Environment(\.ambientTheme) private var theme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
 
     func body(content: Content) -> some View {
         content
             .ambientPageBackground()
-            .ambientGlassTheme(theme)
+            .ambientGlassTheme(theme, isLiquidGlassEnabled: isLiquidGlassEnabled)
     }
 }
 
