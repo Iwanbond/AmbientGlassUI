@@ -80,27 +80,36 @@ public extension View {
     }
 
     /// Applies tab bar visibility policy for the active Liquid Glass setting:
-    /// hides the system Liquid Glass tab bar when `AmbientTabBarAppearanceMode.opaque` is active
-    /// on compact width so a seamless opaque docked tab bar can render without UIKit's
-    /// black `isTranslucent = false` cutout.
+    /// hides the system Liquid Glass tab bar when a frosted-blur or opaque floating
+    /// capsule tab bar is active on compact width so scrolling content blurs softly
+    /// behind the capsule without UIKit's black `isTranslucent = false` cutout.
     func ambientTabBarChrome() -> some View {
         modifier(AmbientTabBarChromeModifier())
     }
 }
 
 /// Tab bar chrome policy driven by the Liquid Glass toggle and Reduce Transparency.
+/// - `.liquidGlass`: native iOS 26/27 clear refracting Liquid Glass floating capsule.
+/// - `.frostedBlur`: floating capsule using native Gaussian blur material (`.regularMaterial`)
+///   so turning off Liquid Glass swaps glass transparency for soft frosted blur.
+/// - `.opaque`: floating capsule with an opaque theme-matched surface for Reduce Transparency.
 public enum AmbientTabBarAppearanceMode: Equatable, Sendable {
     case liquidGlass
+    case frostedBlur
     case opaque
 
     public static func resolve(
         isLiquidGlassEnabled: Bool,
         reduceTransparency: Bool = false
     ) -> Self {
-        if !isLiquidGlassEnabled || reduceTransparency {
+        if reduceTransparency {
             return .opaque
         }
-        return .liquidGlass
+        return isLiquidGlassEnabled ? .liquidGlass : .frostedBlur
+    }
+
+    public var usesCustomFloatingBar: Bool {
+        self != .liquidGlass
     }
 }
 
@@ -369,8 +378,14 @@ private struct AmbientFloatingGlassModifier<S: Shape>: ViewModifier {
                 reduceTransparency: reduceTransparency
             ) {
             case .flatSmoked:
-                content
-                    .background(theme.listRowFillColor(reduceTransparency: reduceTransparency), in: shape)
+                if reduceTransparency {
+                    content
+                        .background(theme.reducedTransparencyCardFillColor, in: shape)
+                } else {
+                    content
+                        .background(.regularMaterial, in: shape)
+                        .background(theme.frostedSurfaceTint, in: shape)
+                }
             case .reducedTransparency:
                 content
                     .background(theme.reducedTransparencyCardFillColor, in: shape)
@@ -491,7 +506,7 @@ private struct AmbientTabBarChromeModifier: ViewModifier {
         horizontalSizeClass == .compact && AmbientTabBarAppearanceMode.resolve(
             isLiquidGlassEnabled: isLiquidGlassEnabled,
             reduceTransparency: reduceTransparency
-        ) == .opaque
+        ).usesCustomFloatingBar
         #else
         false
         #endif
