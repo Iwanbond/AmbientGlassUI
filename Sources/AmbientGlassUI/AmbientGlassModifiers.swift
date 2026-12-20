@@ -501,11 +501,16 @@ private struct AmbientTabBarChromeModifier: ViewModifier {
         #if os(iOS)
         let syncKey = AmbientTabBarSyncKey(theme: theme, mode: mode)
         content
-            .toolbarBackground(
-                mode == .opaque ? AnyShapeStyle(theme.opaqueTabBarBackgroundColor) : AnyShapeStyle(.automatic),
-                for: .tabBar
-            )
-            .toolbarBackgroundVisibility(mode == .opaque ? .visible : .automatic, for: .tabBar)
+            .background {
+                if mode == .opaque {
+                    Color.clear
+                        .toolbarBackground(theme.opaqueTabBarBackgroundColor, for: .tabBar)
+                        .toolbarBackgroundVisibility(.visible, for: .tabBar)
+                } else {
+                    Color.clear
+                        .toolbarBackgroundVisibility(.automatic, for: .tabBar)
+                }
+            }
             .onAppear { Self.applyUITabBarAppearance(theme: theme, mode: mode) }
             .onChange(of: syncKey) { _, next in
                 Self.applyUITabBarAppearance(theme: next.theme, mode: next.mode)
