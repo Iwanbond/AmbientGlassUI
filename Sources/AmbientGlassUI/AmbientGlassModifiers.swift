@@ -60,7 +60,8 @@ public extension View {
         modifier(AmbientListRowBackgroundModifier(hideSeparators: hideSeparators))
     }
 
-    /// High-contrast translucent capsule button style designed for placement *inside* glass cards
+    /// Native capsule action button style (`.bordered` + `.buttonBorderShape(.capsule)`) with
+    /// calibrated semantic tinting and no wireframe borders, safe for placement *inside* glass cards
     /// (avoids nested Liquid Glass sampling artifacts).
     func ambientCapsuleAction(tint: Color? = nil) -> some View {
         modifier(AmbientCapsuleActionModifier(tint: tint))
@@ -400,29 +401,10 @@ private struct AmbientListRowBackgroundModifier: ViewModifier {
     }
 }
 
-private struct AmbientCapsuleActionModifier: ViewModifier {
-    @Environment(\.ambientTheme) private var theme
-    let tint: Color?
-
-    func body(content: Content) -> some View {
-        if theme.isAmbientGlass {
-            content
-                .buttonStyle(AmbientCapsuleActionButtonStyle(tint: tint))
-                .controlSize(.small)
-        } else {
-            content
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .buttonBorderShape(.roundedRectangle(radius: 10))
-                .tint(tint)
-        }
-    }
-}
-
-private struct AmbientCapsuleActionButtonStyle: ButtonStyle {
-    let tint: Color?
-
-    private var foreground: Color {
+/// Semantic tint calibration for native capsule action buttons (`ambientCapsuleAction`).
+public enum AmbientCapsuleActionStyle {
+    public static func resolvedTint(for tint: Color?, theme: AmbientTheme) -> Color? {
+        guard theme.isAmbientGlass else { return tint }
         switch tint {
         case .red:
             return Color(red: 1.0, green: 0.46, blue: 0.46)
@@ -431,30 +413,21 @@ private struct AmbientCapsuleActionButtonStyle: ButtonStyle {
         case let custom?:
             return custom
         case nil:
-            return Color.white.opacity(0.95)
+            return Color.white.opacity(0.92)
         }
     }
+}
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(foreground)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background {
-                ZStack {
-                    Capsule().fill(Color.black.opacity(0.24))
-                    Capsule().fill(tint != nil ? foreground.opacity(0.14) : Color.white.opacity(0.09))
-                }
-            }
-            .overlay(
-                Capsule()
-                    .strokeBorder(
-                        tint != nil ? foreground.opacity(0.32) : Color.white.opacity(0.26),
-                        lineWidth: 0.65
-                    )
-            )
-            .opacity(configuration.isPressed ? 0.65 : 1.0)
-            .contentShape(Capsule())
+private struct AmbientCapsuleActionModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    let tint: Color?
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .buttonBorderShape(.capsule)
+            .tint(AmbientCapsuleActionStyle.resolvedTint(for: tint, theme: theme))
     }
 }
 

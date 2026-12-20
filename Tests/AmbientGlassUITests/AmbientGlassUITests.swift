@@ -271,4 +271,23 @@ struct AmbientGlassUITests {
         #expect(centered[0].size.width == 120)
         #expect(centered[0].origin.x == bounds.minX)
     }
+
+    @Test("AmbientCapsuleActionStyle resolves semantic native button tints across themes")
+    func capsuleActionTintResolution() {
+        #expect(AmbientCapsuleActionStyle.resolvedTint(for: nil, theme: .standard) == nil)
+        #expect(AmbientCapsuleActionStyle.resolvedTint(for: .red, theme: .standard) == .red)
+        #expect(AmbientCapsuleActionStyle.resolvedTint(for: .yellow, theme: .standard) == .yellow)
+        #expect(AmbientCapsuleActionStyle.resolvedTint(for: .cyan, theme: .standard) == .cyan)
+
+        let expectedRed = Color(red: 1.0, green: 0.46, blue: 0.46)
+        let expectedYellow = Color(red: 1.0, green: 0.86, blue: 0.30)
+        let expectedNeutral = Color.white.opacity(0.92)
+
+        for theme in AmbientTheme.allCases where theme.isAmbientGlass {
+            #expect(AmbientCapsuleActionStyle.resolvedTint(for: nil, theme: theme) == expectedNeutral)
+            #expect(AmbientCapsuleActionStyle.resolvedTint(for: .red, theme: theme) == expectedRed)
+            #expect(AmbientCapsuleActionStyle.resolvedTint(for: .yellow, theme: theme) == expectedYellow)
+            #expect(AmbientCapsuleActionStyle.resolvedTint(for: .mint, theme: theme) == .mint)
+        }
+    }
 }

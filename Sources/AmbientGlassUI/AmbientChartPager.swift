@@ -818,20 +818,14 @@ private struct AmbientChartPeriodCard: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
             if theme.isAmbientGlass {
-                shape
-                    .fill(Color.black.opacity(0.65))
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.24), lineWidth: 0.6))
+                shape.fill(Color.black.opacity(0.76))
             } else {
                 #if os(iOS)
-                shape
-                    .fill(Color(uiColor: .secondarySystemBackground))
-                    .overlay(shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.5))
+                shape.fill(Color(uiColor: .secondarySystemBackground))
                 #else
-                shape
-                    .fill(Color(nsColor: .controlBackgroundColor))
-                    .overlay(shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.5))
+                shape.fill(Color(nsColor: .controlBackgroundColor))
                 #endif
             }
         }

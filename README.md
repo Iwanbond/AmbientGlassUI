@@ -13,7 +13,8 @@ A lightweight SwiftUI design system package for iOS and macOS featuring balanced
   - **Amber Wood** (`#0A0705 → #170F09 → #2D1A0C → #4E2B10 → #754218`)
 - **Native Liquid Glass with performance in mind**:
   - Uses `.glassEffect(.clear / .regular, in:)` and `GlassEffectContainer` (`AmbientGlassContainer`) on iOS 26+ / macOS 26+.
-  - Avoids offscreen `.shadow` passes over translucent glass and avoids nested glass inside cards (`ambientCapsuleAction()`).
+  - Avoids offscreen `.shadow` passes over translucent glass and avoids nested glass inside cards.
+  - **Native iOS/macOS controls without wireframe borders**: `ambientCapsuleAction(tint:)` uses native SwiftUI `.buttonStyle(.bordered)` + `.buttonBorderShape(.capsule)` with calibrated semantic tinting rather than custom `Capsule().fill(...)` + `strokeBorder(...)` wireframes. Pills, badges (`AmbientBadge`), chips, and input fields (`ambientInputField()`) likewise avoid decorative `strokeBorder` outlines — use native `.bordered`, `.borderedProminent`, or floating `.glass` styles across apps.
   - Includes an opt-out Liquid Glass toggle (`AmbientLiquidGlassToggle` / `@Environment(\.isLiquidGlassEnabled)`, enabled by default and persisted via `@AppStorage`). When turned off, `ambientGlassCard`, `ambientFloatingGlass`, and `AmbientGlassContainer` render clean flat smoked fills (`listRowFillColor`, matching list sections) without `.glassEffect`, `.ultraThinMaterial`, `GlassEffectContainer`, or white hairline borders.
   - Automatically falls back to lightweight frosted surfaces when `accessibilityReduceTransparency` is enabled or on iOS 18–25 / macOS 15.
 - **Unified native SF Pro typography**:

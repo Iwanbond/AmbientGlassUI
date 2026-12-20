@@ -293,21 +293,7 @@ public struct AmbientBadge: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background {
-                if theme.isAmbientGlass {
-                    ZStack {
-                        Capsule().fill(Color.black.opacity(0.22))
-                        Capsule().fill(tint.opacity(0.16))
-                    }
-                } else {
-                    Capsule().fill(tint.opacity(0.14))
-                }
-            }
-            .overlay {
-                if theme.isAmbientGlass {
-                    Capsule().strokeBorder(tint.opacity(0.28), lineWidth: 0.5)
-                }
-            }
+            .background(tint.opacity(theme.isAmbientGlass ? 0.20 : 0.14), in: Capsule())
     }
 }
 
@@ -363,7 +349,7 @@ public enum AmbientDashedCircleStyle {
 // MARK: - Input Field Chrome
 
 public extension View {
-    /// Applies a clean translucent input-field plate and hairline border in ambient themes,
+    /// Applies a clean translucent input-field surface in ambient themes without wireframe borders,
     /// keeping platform-native bordered styling in `.standard`.
     func ambientInputField(cornerRadius: CGFloat = 12) -> some View {
         modifier(AmbientInputFieldModifier(cornerRadius: cornerRadius))
@@ -381,13 +367,7 @@ private struct AmbientInputFieldModifier: ViewModifier {
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background {
-                    ZStack {
-                        shape.fill(Color.black.opacity(0.24))
-                        shape.fill(Color.white.opacity(0.06))
-                    }
-                }
-                .overlay(shape.strokeBorder(Color.white.opacity(0.20), lineWidth: 0.75))
+                .background(Color.white.opacity(0.10), in: shape)
         } else {
             content
                 .textFieldStyle(.roundedBorder)
