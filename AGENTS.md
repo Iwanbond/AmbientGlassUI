@@ -1,0 +1,15 @@
+# AGENTS.md — AmbientGlassUI
+
+## Git & Security Rules
+- Public repository: keep commit messages, code comments, and documentation in English.
+- Before every push, review `git diff` to ensure zero secrets, tokens, personal data, or local filesystem paths are committed.
+- Never use `--force` pushes or rewrite published history.
+- Always run `swift test` and verify all tests pass before committing or pushing.
+
+## UI & Controls Rules (Strict)
+- **No custom wireframe buttons, FABs, chips, or pills**: Strictly forbidden to build custom buttons, floating action buttons (FABs), filter chips, pills, badges, or input fields with wireframe `strokeBorder` outlines over translucent or muddy multi-layer fills (e.g., `Capsule().fill(...)` + `strokeBorder(...)`, or custom `Circle().fill`/`strokeBorder` inside a button label on top of `.glass` / `.glassEffect`).
+- **Native iOS/macOS button styles only**: Every interactive button, filter chip, pill, and FAB must use clean native SwiftUI styles:
+  - Inside glass cards (`AmbientCard` / `.ambientGlassCard()`): use `.ambientCapsuleAction(tint:)` (native `.buttonStyle(.bordered)` + `.buttonBorderShape(.capsule)` with calibrated semantic tinting) or native `.buttonStyle(.borderedProminent)` with `.buttonBorderShape(.capsule)`. Never nest `.buttonStyle(.glass)` / `.glassEffect` inside glass cards.
+  - Floating controls outside cards (such as circular FABs): use native `.buttonStyle(.glass)` or `.buttonStyle(.glassProminent)` with `.buttonBorderShape(.circle)` / `.buttonBorderShape(.capsule)` (and native `.buttonStyle(.borderedProminent)` fallback when Liquid Glass is disabled or Reduce Transparency is active) with a plain SF Symbol or text label inside — never wrap an extra filled/stroked shape inside the label, so the entire control animates cohesively on press.
+- **No decorative `strokeBorder` on small controls**: Keep specular glass borders strictly confined to glass card and floating panel containers (`AmbientGlassCardModifier` / `AmbientFloatingGlassModifier`) when Liquid Glass or Reduce Transparency is active; never add `strokeBorder` to buttons, badges (`AmbientBadge`), chips, pills, or input fields (`ambientInputField()`).
+- **Preserve the card system & Liquid Glass toggle**: Keep `AmbientGlassSurfaceMode` (`standard`, `flatSmoked`, `reducedTransparency`, `liquidGlass`) and `AmbientLiquidGlassToggle` intact with unit test coverage.
