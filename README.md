@@ -1,22 +1,22 @@
 # AmbientGlassUI
 
-A lightweight SwiftUI design system package for iOS and macOS featuring dark ambient-gradient canvases, native Liquid Glass surfaces (iOS 26+ / macOS 26+ with graceful fallbacks), calibrated high-contrast tints and chart colors, semantic multicolor list icons, and bundled open-source **Manrope** typography.
+A lightweight SwiftUI design system package for iOS and macOS featuring balanced dark ambient-gradient canvases, native Liquid Glass surfaces (iOS 26+ / macOS 26+ with graceful fallbacks), calibrated high-contrast text and chart tokens, semantic multicolor list icons, and unified native **SF Pro** typography.
 
 ## Highlights
 
-- **5 built-in themes** (`AmbientTheme`):
-  - **Standard** — leaves the host app's native system appearance and SF Pro typography completely untouched.
-  - **Cobalt** (`#05070C → #0A163D → #1B4FD1 → #3884F5`)
-  - **Emerald** (`#050A0A → #08242B → #0C5E68 → #189894`)
-  - **Indigo** (`#07060D → #17113B → #3F2896 → #6B53CC`)
-  - **Slate** (`#060709 → #12161F → #232C3C → #39475E`)
+- **6 built-in themes** (`AmbientTheme`):
+  - **Standard** — leaves the host app's native system appearance untouched.
+  - **Cobalt** (`#060912 → #091124 → #0D204D → #163B94 → #2153B8`)
+  - **Emerald** (`#060B0C → #081619 → #0B2C33 → #0F4D55 → #156E6B`)
+  - **Indigo** (`#080610 → #100C24 → #1D154B → #332178 → #4B3899`)
+  - **Slate** (`#080A0F → #0E131D → #18202E → #242F40 → #313F54`)
+  - **Amber Wood** (`#0A0705 → #170F09 → #2D1A0C → #4E2B10 → #754218`)
 - **Native Liquid Glass with performance in mind**:
   - Uses `.glassEffect(.clear / .regular, in:)` and `GlassEffectContainer` (`AmbientGlassContainer`) on iOS 26+ / macOS 26+.
   - Avoids offscreen `.shadow` passes over translucent glass and avoids nested glass inside cards (`ambientCapsuleAction()`).
   - Automatically falls back to lightweight frosted surfaces when `accessibilityReduceTransparency` is enabled or on iOS 18–25 / macOS 15.
-- **Bundled Manrope font (SIL OFL 1.1)**:
-  - Single variable TTF (`Manrope.ttf`, full Latin + Cyrillic, weights `ExtraLight`–`ExtraBold`) auto-registered once via CoreText — no `Info.plist` changes required.
-  - Bound strictly to the four custom ambient themes; `.standard` keeps SF Pro.
+- **Unified native SF Pro typography**:
+  - Pure system SF Pro Dynamic Type scale (`theme.font(_:weight:)`) and tabular monospaced digits (`theme.numericFont(_:weight:)` / `.ambientNumericFont(_:weight:)`) across all themes, with zero font-family mismatch against system controls.
 - **Native dropdown picker with gradient circle swatches**:
   - `AmbientThemePicker` renders cached circular gradient swatches directly inside native iOS/macOS `Picker` menus.
 - **Ready-to-use UI primitives**:

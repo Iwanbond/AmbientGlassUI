@@ -7,9 +7,9 @@ import AppKit
 #endif
 
 /// Six built-in visual themes: `.standard` preserves the host platform's default
-/// appearance and typography, while `.cobalt`, `.emerald`, `.indigo`, `.slate`, and
-/// `.amberWood` provide deep-black-top ambient-gradient canvases paired with smoked dark
-/// Liquid Glass surfaces and the bundled open-source Manrope font (SIL OFL 1.1).
+/// appearance, while `.cobalt`, `.emerald`, `.indigo`, `.slate`, and `.amberWood`
+/// provide soft-obsidian-top ambient-gradient canvases paired with smoked dark
+/// Liquid Glass surfaces and unified native SF Pro typography.
 public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     case standard
     case cobalt
@@ -40,9 +40,9 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         self != .standard
     }
 
-    /// Bundled Manrope typography is bound strictly to the ambient themes.
+    /// Unified native SF Pro typography is used across all themes by default (`false`).
     public var usesCustomFont: Bool {
-        isAmbientGlass
+        false
     }
 
     /// Enforces `.dark` color scheme for ambient-gradient themes so foreground text and
@@ -60,51 +60,51 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Top-to-bottom ambient gradient stops. Empty for `.standard`.
-    /// Every ambient theme holds a deep near-black obsidian top down to `0.26` before blooming
-    /// smoothly into its signature color toward the bottom edge.
+    /// Each ambient theme starts from a soft obsidian top (no dead black crush) and blooms
+    /// smoothly into a controlled, rich signature hue without overexposing lower cards or the tab bar.
     public var gradientStops: [Gradient.Stop] {
         switch self {
         case .standard:
             return []
         case .cobalt:
             return [
-                .init(color: Color(red: 0.020, green: 0.027, blue: 0.055), location: 0.00), // #05070E
-                .init(color: Color(red: 0.031, green: 0.055, blue: 0.118), location: 0.26), // #080E1E
-                .init(color: Color(red: 0.047, green: 0.110, blue: 0.275), location: 0.56), // #0C1C46
-                .init(color: Color(red: 0.106, green: 0.298, blue: 0.761), location: 0.82), // #1B4CC2
-                .init(color: Color(red: 0.220, green: 0.514, blue: 0.957), location: 1.00), // #3883F4
+                .init(color: Color(red: 0.024, green: 0.035, blue: 0.071), location: 0.00), // #060912
+                .init(color: Color(red: 0.035, green: 0.067, blue: 0.141), location: 0.26), // #091124
+                .init(color: Color(red: 0.051, green: 0.125, blue: 0.302), location: 0.56), // #0D204D
+                .init(color: Color(red: 0.086, green: 0.231, blue: 0.580), location: 0.82), // #163B94
+                .init(color: Color(red: 0.129, green: 0.325, blue: 0.722), location: 1.00), // #2153B8
             ]
         case .emerald:
             return [
-                .init(color: Color(red: 0.020, green: 0.035, blue: 0.039), location: 0.00), // #05090A
-                .init(color: Color(red: 0.027, green: 0.075, blue: 0.082), location: 0.26), // #071315
-                .init(color: Color(red: 0.039, green: 0.165, blue: 0.192), location: 0.56), // #0A2A31
-                .init(color: Color(red: 0.059, green: 0.376, blue: 0.416), location: 0.82), // #0F606A
-                .init(color: Color(red: 0.102, green: 0.596, blue: 0.576), location: 1.00), // #1A9893
+                .init(color: Color(red: 0.024, green: 0.043, blue: 0.047), location: 0.00), // #060B0C
+                .init(color: Color(red: 0.031, green: 0.086, blue: 0.098), location: 0.26), // #081619
+                .init(color: Color(red: 0.043, green: 0.173, blue: 0.200), location: 0.56), // #0B2C33
+                .init(color: Color(red: 0.059, green: 0.302, blue: 0.333), location: 0.82), // #0F4D55
+                .init(color: Color(red: 0.082, green: 0.431, blue: 0.420), location: 1.00), // #156E6B
             ]
         case .indigo:
             return [
-                .init(color: Color(red: 0.027, green: 0.020, blue: 0.055), location: 0.00), // #07050E
-                .init(color: Color(red: 0.055, green: 0.043, blue: 0.125), location: 0.26), // #0E0B20
-                .init(color: Color(red: 0.106, green: 0.078, blue: 0.275), location: 0.56), // #1B1446
-                .init(color: Color(red: 0.255, green: 0.169, blue: 0.588), location: 0.82), // #412B96
-                .init(color: Color(red: 0.435, green: 0.337, blue: 0.812), location: 1.00), // #6F56CF
+                .init(color: Color(red: 0.031, green: 0.024, blue: 0.063), location: 0.00), // #080610
+                .init(color: Color(red: 0.063, green: 0.047, blue: 0.141), location: 0.26), // #100C24
+                .init(color: Color(red: 0.114, green: 0.082, blue: 0.294), location: 0.56), // #1D154B
+                .init(color: Color(red: 0.200, green: 0.129, blue: 0.471), location: 0.82), // #332178
+                .init(color: Color(red: 0.294, green: 0.220, blue: 0.600), location: 1.00), // #4B3899
             ]
         case .slate:
             return [
-                .init(color: Color(red: 0.027, green: 0.031, blue: 0.047), location: 0.00), // #07080C
-                .init(color: Color(red: 0.051, green: 0.067, blue: 0.098), location: 0.26), // #0D1119
-                .init(color: Color(red: 0.094, green: 0.122, blue: 0.173), location: 0.56), // #181F2C
-                .init(color: Color(red: 0.161, green: 0.204, blue: 0.275), location: 0.82), // #293446
-                .init(color: Color(red: 0.251, green: 0.314, blue: 0.416), location: 1.00), // #40506A
+                .init(color: Color(red: 0.031, green: 0.039, blue: 0.059), location: 0.00), // #080A0F
+                .init(color: Color(red: 0.055, green: 0.075, blue: 0.114), location: 0.26), // #0E131D
+                .init(color: Color(red: 0.094, green: 0.125, blue: 0.180), location: 0.56), // #18202E
+                .init(color: Color(red: 0.141, green: 0.184, blue: 0.251), location: 0.82), // #242F40
+                .init(color: Color(red: 0.192, green: 0.247, blue: 0.329), location: 1.00), // #313F54
             ]
         case .amberWood:
             return [
-                .init(color: Color(red: 0.035, green: 0.024, blue: 0.016), location: 0.00), // #090604 soft ebony
-                .init(color: Color(red: 0.086, green: 0.055, blue: 0.031), location: 0.26), // #160E08 warm espresso
-                .init(color: Color(red: 0.184, green: 0.106, blue: 0.047), location: 0.56), // #2F1B0C rich walnut
-                .init(color: Color(red: 0.400, green: 0.220, blue: 0.078), location: 0.82), // #663814 burnished cedar
-                .init(color: Color(red: 0.690, green: 0.396, blue: 0.125), location: 1.00), // #B06520 amber honey
+                .init(color: Color(red: 0.039, green: 0.027, blue: 0.020), location: 0.00), // #0A0705 soft ebony
+                .init(color: Color(red: 0.090, green: 0.059, blue: 0.035), location: 0.26), // #170F09 warm espresso
+                .init(color: Color(red: 0.176, green: 0.102, blue: 0.047), location: 0.56), // #2D1A0C rich walnut
+                .init(color: Color(red: 0.306, green: 0.169, blue: 0.063), location: 0.82), // #4E2B10 burnished cedar
+                .init(color: Color(red: 0.459, green: 0.259, blue: 0.094), location: 1.00), // #754218 smoked amber
             ]
         }
     }
@@ -233,28 +233,20 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         )
     }
 
-    /// Base environment font when this theme is active (`nil` preserves SF Pro in `.standard`).
+    /// Base environment font (`nil` preserves unified native SF Pro with Dynamic Type scaling).
     public var baseEnvironmentFont: Font? {
-        guard usesCustomFont else { return nil }
-        AmbientThemeFont.registerIfNeeded()
-        #if os(iOS)
-        return .custom(AmbientThemeFont.familyName, size: 17, relativeTo: .body)
-        #else
-        return .custom(AmbientThemeFont.familyName, size: 13.5, relativeTo: .body)
-        #endif
+        nil
     }
 
-    /// Resolves a Dynamic Type font using Manrope in ambient themes and SF Pro in `.standard`.
+    /// Resolves a unified native SF Pro Dynamic Type font with explicit weight.
     public func font(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
-        guard usesCustomFont else {
-            return .system(style).weight(weight)
-        }
-        AmbientThemeFont.registerIfNeeded()
-        return .custom(
-            AmbientThemeFont.postScriptName(for: weight),
-            size: Self.pointSize(for: style),
-            relativeTo: style
-        )
+        .system(style, design: .default).weight(weight)
+    }
+
+    /// Resolves a native SF Pro Dynamic Type font with tabular monospaced digits
+    /// for numeric readouts, timestamps, traffic totals, and live speeds.
+    public func numericFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
+        .system(style, design: .default).weight(weight).monospacedDigit()
     }
 
     /// RGB stops (top -> bottom) rendered into the circular gradient swatch for native menus.
@@ -263,15 +255,15 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         case .standard:
             return [(0.92, 0.93, 0.96), (0.22, 0.24, 0.28)]
         case .cobalt:
-            return [(0.039, 0.086, 0.239), (0.106, 0.310, 0.820), (0.280, 0.580, 0.980)]
+            return [(0.035, 0.067, 0.141), (0.086, 0.231, 0.580), (0.165, 0.388, 0.800)]
         case .emerald:
-            return [(0.031, 0.141, 0.169), (0.047, 0.369, 0.408), (0.140, 0.680, 0.640)]
+            return [(0.031, 0.086, 0.098), (0.059, 0.302, 0.333), (0.102, 0.490, 0.478)]
         case .indigo:
-            return [(0.090, 0.067, 0.231), (0.247, 0.157, 0.588), (0.500, 0.400, 0.880)]
+            return [(0.063, 0.047, 0.141), (0.200, 0.129, 0.471), (0.345, 0.259, 0.680)]
         case .slate:
-            return [(0.027, 0.035, 0.051), (0.129, 0.165, 0.227), (0.280, 0.350, 0.460)]
+            return [(0.031, 0.039, 0.059), (0.141, 0.184, 0.251), (0.224, 0.286, 0.380)]
         case .amberWood:
-            return [(0.043, 0.027, 0.016), (0.361, 0.192, 0.063), (0.780, 0.480, 0.180)]
+            return [(0.039, 0.027, 0.020), (0.306, 0.169, 0.063), (0.520, 0.300, 0.118)]
         }
     }
 
@@ -285,43 +277,11 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         Image(systemName: "circle.fill")
         #endif
     }
-
-    private static func pointSize(for style: Font.TextStyle) -> CGFloat {
-        #if os(iOS)
-        switch style {
-        case .largeTitle: return 34
-        case .title: return 28
-        case .title2: return 22
-        case .title3: return 20
-        case .headline: return 17
-        case .subheadline: return 15
-        case .body: return 17
-        case .callout: return 16
-        case .footnote: return 13
-        case .caption: return 12
-        case .caption2: return 11
-        @unknown default: return 17
-        }
-        #else
-        switch style {
-        case .largeTitle: return 26
-        case .title: return 22
-        case .title2: return 17
-        case .title3: return 15
-        case .headline: return 13.5
-        case .subheadline: return 12
-        case .body: return 13.5
-        case .callout: return 12.5
-        case .footnote: return 11.5
-        case .caption: return 11
-        case .caption2: return 10
-        @unknown default: return 13.5
-        }
-        #endif
-    }
 }
 
-/// Registers the bundled SIL OFL 1.1 Manrope variable font once per process via CoreText.
+/// Legacy optional registration hook for the bundled SIL OFL 1.1 Manrope variable font.
+/// `AmbientTheme` defaults to unified native SF Pro typography; this namespace is kept for
+/// source compatibility with existing consumers.
 public enum AmbientThemeFont {
     public static let familyName = "Manrope"
     public static let resourceName = "Manrope"
@@ -489,10 +449,25 @@ private struct AmbientForegroundModifier: ViewModifier {
     }
 }
 
+private struct AmbientNumericFontModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    let style: Font.TextStyle
+    let weight: Font.Weight
+
+    func body(content: Content) -> some View {
+        content.font(theme.numericFont(style, weight: weight))
+    }
+}
+
 public extension View {
-    /// Applies Manrope with Dynamic Type scaling in ambient themes and native SF Pro in `.standard`.
+    /// Applies unified native SF Pro with Dynamic Type scaling and explicit weight.
     func ambientFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> some View {
         modifier(AmbientFontModifier(style: style, weight: weight))
+    }
+
+    /// Applies unified native SF Pro with tabular monospaced digits for numeric metrics.
+    func ambientNumericFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> some View {
+        modifier(AmbientNumericFontModifier(style: style, weight: weight))
     }
 
     /// Applies high-contrast semantic foreground color calibrated for dark smoked Liquid Glass.

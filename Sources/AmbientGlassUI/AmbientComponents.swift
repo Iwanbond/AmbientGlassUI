@@ -115,7 +115,7 @@ public struct AmbientCard<Content: View>: View {
                     Spacer(minLength: 8)
                     if let trailing, !trailing.isEmpty {
                         Text(trailing)
-                            .font(theme.font(.caption, weight: .medium))
+                            .font(theme.numericFont(.caption, weight: .medium))
                             .foregroundStyle(theme.secondaryTextColor)
                     }
                 }
@@ -202,7 +202,7 @@ public struct AmbientRow: View {
             if let trailing, !trailing.isEmpty {
                 Spacer(minLength: 8)
                 Text(trailing)
-                    .font(theme.font(.subheadline))
+                    .font(theme.numericFont(.subheadline))
                     .foregroundStyle(theme.secondaryTextColor)
             }
         }
@@ -256,7 +256,7 @@ public struct AmbientBadge: View {
     public var body: some View {
         let tint = tone.color(for: theme)
         Text(text)
-            .font(theme.font(.caption2, weight: .semibold))
+            .font(theme.numericFont(.caption2, weight: .semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

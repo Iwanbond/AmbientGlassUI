@@ -34,12 +34,12 @@ struct AmbientGlassUITests {
         #expect(theme.chartTotalColor == .secondary)
     }
 
-    @Test("Ambient glass themes provide dark scheme, 5 deep-black-top gradient stops, dark glass tints, and custom font")
+    @Test("Ambient glass themes provide dark scheme, 5 balanced gradient stops, dark glass tints, and unified SF Pro typography")
     func ambientGlassThemesContract() {
         let customThemes: [AmbientTheme] = [.cobalt, .emerald, .indigo, .slate, .amberWood]
         for theme in customThemes {
             #expect(theme.isAmbientGlass)
-            #expect(theme.usesCustomFont)
+            #expect(!theme.usesCustomFont)
             #expect(theme.preferredColorScheme == .dark)
             #expect(theme.accentTint != nil)
             #expect(theme.gradientStops.count == 5)
@@ -55,7 +55,9 @@ struct AmbientGlassUITests {
             #expect(theme.floatingGlassTint == Color.black.opacity(0.38))
             #expect(theme.cardFillColor == Color.black.opacity(0.28))
             #expect(theme.listRowFillColor == Color.black.opacity(0.30))
-            #expect(theme.baseEnvironmentFont != nil)
+            #expect(theme.baseEnvironmentFont == nil)
+            #expect(theme.font(.body) == Font.system(.body, design: .default).weight(.regular))
+            #expect(theme.numericFont(.callout, weight: .semibold) == Font.system(.callout, design: .default).weight(.semibold).monospacedDigit())
             #expect(theme.chartPrimaryColor != .green)
             #expect(theme.chartSecondaryColor != .orange)
             #expect(theme.chartTotalColor != .secondary)
