@@ -218,6 +218,49 @@ private struct AmbientChartHeightKey: PreferenceKey {
     }
 }
 
+/// Environment flag set to `true` while an enclosing `ScrollView` is actively scrolling
+/// (`.tracking`, `.interacting`, or `.decelerating`) so live chart updates defer Swift Charts
+/// re-renders until scrolling settles back to `.idle`.
+public extension EnvironmentValues {
+    @Entry var isAmbientChartLiveUpdatesFrozen: Bool = false
+}
+
+public extension View {
+    /// Freezes live chart re-renders inside this `ScrollView` while scrolling is in flight.
+    func ambientFreezeLiveChartsWhileScrolling() -> some View {
+        modifier(AmbientScrollChartFreezeModifier())
+    }
+}
+
+private struct AmbientScrollChartFreezeModifier: ViewModifier {
+    @State private var isScrolling = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.isAmbientChartLiveUpdatesFrozen, isScrolling)
+            .onScrollPhaseChange { _, newPhase in
+                let active = newPhase.isScrolling
+                if active != isScrolling {
+                    isScrolling = active
+                }
+            }
+    }
+}
+
+/// Clips to a continuous rounded rectangle only while `isClipping` is true; at rest expands
+/// clip bounds outward so native Liquid Glass edges and specular highlights never clip.
+private struct AmbientOptionalVerticalClipShape: Shape {
+    var cornerRadius: CGFloat
+    var isClipping: Bool
+
+    func path(in rect: CGRect) -> Path {
+        if isClipping {
+            return Path(roundedRect: rect, cornerRadius: cornerRadius, style: .continuous)
+        }
+        return Path(rect.insetBy(dx: -32, dy: -32))
+    }
+}
+
 // MARK: - AmbientChartPager
 
 /// Responsive multi-page bar chart pager with:
@@ -227,6 +270,8 @@ private struct AmbientChartHeightKey: PreferenceKey {
 /// - Dynamic container width measurement and smooth cross-page height interpolation
 /// - Adaptive X-axis label striding for compact vs wide screens
 public struct AmbientChartPager<TrailingControl: View>: View {
+    @Environment(\.ambientTheme) private var theme
+    @Environment(\.isAmbientChartLiveUpdatesFrozen) private var isScrollFrozen
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -239,6 +284,7 @@ public struct AmbientChartPager<TrailingControl: View>: View {
     private let trailingControl: () -> TrailingControl
 
     @State private var pickerPage = 0
+    @State private var settledPage = 0
     @State private var page: CGFloat = 0
     @State private var drag: CGFloat = 0
     @State private var pageWidth: CGFloat = 0
@@ -247,11 +293,32 @@ public struct AmbientChartPager<TrailingControl: View>: View {
     @State private var dragScrubbing = false
     @State private var dragOrigin = 0
     @State private var settleID = 0
+    @State private var isSettling = false
     @State private var scrollEdges: [Int: AmbientChartScrollEdge] = [:]
     @State private var chartTops: [Int: CGFloat] = [:]
     @State private var cardHeights: [Int: CGFloat] = [:]
     @State private var barHold = AmbientChartBarHold()
+    @State private var frozenPages: [AmbientChartPage]?
     @GestureState private var isDragging = false
+
+    private var isInteracting: Bool {
+        !isRefreshing && (isScrollFrozen || dragDecided || drag != 0 || isSettling)
+    }
+
+    private var activePages: [AmbientChartPage] {
+        if isInteracting, let latched = frozenPages, !latched.isEmpty {
+            return latched
+        }
+        return pages
+    }
+
+    private var clipCornerRadius: CGFloat {
+        #if os(iOS)
+        theme.isAmbientGlass ? 20 : 18
+        #else
+        theme.isAmbientGlass ? 16 : 12
+        #endif
+    }
 
     public init(
         pages: [AmbientChartPage],
@@ -322,8 +389,17 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                 }
             }
 
-            if !pages.isEmpty {
+            if !activePages.isEmpty {
                 cardPager
+            }
+        }
+        .onChange(of: isInteracting) { _, interacting in
+            if interacting {
+                if frozenPages == nil {
+                    frozenPages = pages
+                }
+            } else if frozenPages != nil {
+                frozenPages = nil
             }
         }
         .onChange(of: isDragging) { wasDragging, nowDragging in
@@ -334,23 +410,25 @@ public struct AmbientChartPager<TrailingControl: View>: View {
     }
 
     private var cardPager: some View {
+        let shownPages = activePages
         let travel = max(pageWidth + AmbientChartSlideMetrics.gap, 1)
         let visualIdx = AmbientChartHeightInterpolator.visualIndex(
             visualPage: page,
             drag: drag,
             travel: travel,
-            count: pages.count
+            count: shownPages.count
         )
         let resolvedHeight = AmbientChartHeightInterpolator.interpolatedHeight(
             visualIndex: visualIdx,
-            pageCount: pages.count,
+            pageCount: shownPages.count,
             heights: cardHeights
         )
-        let safeIdx = min(max(0, pickerPage), pages.count - 1)
+        let safeIdx = min(max(0, pickerPage), shownPages.count - 1)
+        let safeSettled = min(max(0, settledPage), shownPages.count - 1)
 
         return AmbientChartPeriodCard(
             pageIndex: safeIdx,
-            data: pages[safeIdx],
+            data: shownPages[safeIdx],
             scrolls: false,
             showsGlassChrome: false,
             compact: isCompact,
@@ -371,13 +449,33 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                 // `GlassEffectContainer` alters child sizing/alignment and composites sibling
                 // Liquid Glass plates across `AmbientScreenEdgeSlide`'s offset and clip bounds.
                 HStack(alignment: .top, spacing: AmbientChartSlideMetrics.gap) {
-                    ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
-                        let isOffscreen = drag == 0 && abs(CGFloat(index) - page) >= 0.99
+                    ForEach(Array(shownPages.enumerated()), id: \.offset) { index, item in
+                        let isOffscreen = AmbientChartPagerVisibility.isOffscreen(
+                            index: index,
+                            visualIndex: visualIdx
+                        )
+                        let showsGlassChrome = AmbientChartPagerVisibility.shouldEnableGlassChrome(
+                            index: index,
+                            settledIndex: safeSettled,
+                            targetIndex: safeIdx
+                        )
+                        let fullHeight = cardHeights[index]
+                        let displayedHeight = AmbientChartHeightInterpolator.displayedCardHeight(
+                            fullHeight: fullHeight,
+                            slotHeight: resolvedHeight
+                        )
+                        let isClipped = AmbientChartCardClipping.shouldClip(
+                            fullHeight: fullHeight,
+                            displayedHeight: displayedHeight
+                        )
+                        // Keep `.ambientGlassCard(...)` at its constant full natural height so Metal
+                        // never rebuilds the Liquid Glass refraction lens during 120 Hz swipes.
+                        // Apply cross-height folding and rounded clipping strictly OUTSIDE the glass layer.
                         AmbientChartPeriodCard(
                             pageIndex: index,
                             data: item,
                             scrolls: true,
-                            showsGlassChrome: !isOffscreen,
+                            showsGlassChrome: showsGlassChrome,
                             compact: isCompact,
                             plotWidth: estimatedPlotWidth,
                             chartHeight: chartHeight,
@@ -386,8 +484,7 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                             onRefresh: onRefresh,
                             formatYAxis: formatYAxis
                         )
-                        .opacity(isOffscreen ? 0 : 1)
-                        .frame(width: pageWidth, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
                         .background {
                             GeometryReader { geo in
                                 Color.clear.preference(
@@ -396,6 +493,15 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                                 )
                             }
                         }
+                        .frame(height: displayedHeight, alignment: .top)
+                        .clipShape(
+                            AmbientOptionalVerticalClipShape(
+                                cornerRadius: clipCornerRadius,
+                                isClipping: isClipped
+                            )
+                        )
+                        .opacity(isOffscreen ? 0 : 1)
+                        .frame(width: pageWidth, alignment: .topLeading)
                         .geometryGroup()
                     }
                 }
@@ -411,7 +517,10 @@ public struct AmbientChartPager<TrailingControl: View>: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(AmbientChartScrollEdgeKey.self) { scrollEdges = $0 }
         .onPreferenceChange(AmbientChartTopKey.self) { chartTops = $0 }
-        .onPreferenceChange(AmbientChartHeightKey.self) { cardHeights = $0 }
+        .onPreferenceChange(AmbientChartHeightKey.self) { nextHeights in
+            guard !isInteracting else { return }
+            cardHeights = nextHeights
+        }
         .simultaneousGesture(cardSwipe)
     }
 
@@ -426,8 +535,12 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                 let dy = value.translation.height
                 if !dragDecided {
                     guard hypot(dx, dy) > 8 else { return }
+                    if frozenPages == nil && !isRefreshing {
+                        frozenPages = pages
+                    }
                     dragDecided = true
                     settleID += 1
+                    isSettling = false
                     rebaseToRest()
                     dragOrigin = min(pages.count - 1, max(0, Int(page.rounded())))
                     let horizontal = abs(dx) > abs(dy)
@@ -516,7 +629,11 @@ public struct AmbientChartPager<TrailingControl: View>: View {
         let travel = max(pageWidth + AmbientChartSlideMetrics.gap, 1)
         let target = AmbientChartPagerMath.settleTarget(page: page, next: clamped, travel: travel)
         pickerPage = clamped
+        if frozenPages == nil && !isRefreshing {
+            frozenPages = pages
+        }
         settleID += 1
+        isSettling = true
         let token = settleID
         let initial = AmbientChartPagerMath.initialVelocity(velocity: velocity, delta: target - drag)
         withAnimation(.interpolatingSpring(duration: 0.38, bounce: 0, initialVelocity: initial)) {
@@ -527,7 +644,9 @@ public struct AmbientChartPager<TrailingControl: View>: View {
             quiet.disablesAnimations = true
             withTransaction(quiet) {
                 page = CGFloat(clamped)
+                settledPage = clamped
                 drag = 0
+                isSettling = false
             }
         }
     }

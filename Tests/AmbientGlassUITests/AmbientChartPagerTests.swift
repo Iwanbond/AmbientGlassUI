@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftUI
 @testable import AmbientGlassUI
 
 @Suite("AmbientChartPager")
@@ -114,5 +115,36 @@ struct AmbientChartPagerTests {
         #expect(domain != nil)
         #expect(domain!.lowerBound == d1)
         #expect(domain!.upperBound == date(2026, 3, 8))
+    }
+
+    @Test("Liquid Glass pager pre-warms neighbor cards, clips only folded heights, and exposes scroll freeze environment")
+    func liquidGlassPagerPerformanceContract() {
+        // Offscreen visibility threshold
+        #expect(!AmbientChartPagerVisibility.isOffscreen(index: 0, visualIndex: 0.0))
+        #expect(!AmbientChartPagerVisibility.isOffscreen(index: 1, visualIndex: 0.25))
+        #expect(AmbientChartPagerVisibility.isOffscreen(index: 2, visualIndex: 0.25))
+
+        // Neighbor Liquid Glass stays warm across swipe and settle (no frame-1 .identity -> .clear spike)
+        #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 0, settledIndex: 0, targetIndex: 0))
+        #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 1, settledIndex: 0, targetIndex: 0))
+        #expect(!AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 2, settledIndex: 0, targetIndex: 0))
+        #expect(!AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 2, settledIndex: 0, targetIndex: 1))
+        #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 3, settledIndex: 0, targetIndex: 3))
+        #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 0, settledIndex: 1, targetIndex: 1))
+        #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 2, settledIndex: 1, targetIndex: 1))
+
+        // Outer height folding clips strictly when folded shorter than fullHeight
+        #expect(AmbientChartHeightInterpolator.displayedCardHeight(fullHeight: 320, slotHeight: 260) == 260)
+        #expect(AmbientChartHeightInterpolator.displayedCardHeight(fullHeight: 260, slotHeight: 320) == 260)
+        #expect(!AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: nil))
+        #expect(!AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 320))
+        #expect(!AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 319.7))
+        #expect(AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 260))
+
+        // Scroll freeze environment defaults to false and toggles cleanly
+        var env = EnvironmentValues()
+        #expect(!env.isAmbientChartLiveUpdatesFrozen)
+        env.isAmbientChartLiveUpdatesFrozen = true
+        #expect(env.isAmbientChartLiveUpdatesFrozen)
     }
 }

@@ -132,6 +132,38 @@ public enum AmbientChartHeightInterpolator {
         let fraction = clamped - CGFloat(lower)
         return start + (end - start) * fraction
     }
+
+    /// Computes the outer revealed height for a pager card during a cross-height swipe.
+    /// Applied strictly outside `.ambientGlassCard(...)` so the glass card itself keeps constant `CGSize`.
+    public static func displayedCardHeight(fullHeight: CGFloat?, slotHeight: CGFloat?) -> CGFloat? {
+        guard let fullHeight else { return slotHeight }
+        guard let slotHeight else { return fullHeight }
+        return min(fullHeight, slotHeight)
+    }
+}
+
+/// Pure visibility and Liquid Glass warm-up policy for horizontal chart card pagers.
+public enum AmbientChartPagerVisibility {
+    /// Cards strictly beyond 1.05 pages from `visualIndex` are visually hidden.
+    public static func isOffscreen(index: Int, visualIndex: CGFloat) -> Bool {
+        abs(CGFloat(index) - visualIndex) >= 1.05
+    }
+
+    /// Keeps `.glassEffect(.clear)` warm on the settled card, its immediate left/right neighbors,
+    /// and any explicit picker jump target so frame 1 of a swipe never triggers an
+    /// `.identity` -> `.clear` Metal lens allocation spike.
+    public static func shouldEnableGlassChrome(index: Int, settledIndex: Int, targetIndex: Int) -> Bool {
+        abs(index - settledIndex) <= 1 || index == targetIndex
+    }
+}
+
+/// Pure outer-clipping policy for cross-height pager cards: clips strictly while a taller card
+/// is folded shorter than its natural full height during a swipe, leaving resting cards unclipped.
+public enum AmbientChartCardClipping {
+    public static func shouldClip(fullHeight: CGFloat?, displayedHeight: CGFloat?) -> Bool {
+        guard let fullHeight, let displayedHeight else { return false }
+        return displayedHeight < fullHeight - 0.5
+    }
 }
 
 // MARK: - Scroll Edge & Domain Math
