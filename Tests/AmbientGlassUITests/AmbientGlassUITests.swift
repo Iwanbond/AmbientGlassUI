@@ -314,4 +314,17 @@ struct AmbientGlassUITests {
         #expect(AmbientTheme.amberWood.iconColor(for: AmbientIconTone.primary) != AmbientTheme.cobalt.iconColor(for: AmbientIconTone.primary))
         #expect(AmbientTheme.amberWood.iconColor(for: AmbientIconTone.accent) != AmbientTheme.cobalt.iconColor(for: AmbientIconTone.accent))
     }
+
+    @Test("Tab bar switches to opaque theme-matched surface when Liquid Glass is disabled or Reduce Transparency is on")
+    func tabBarAppearanceModeContract() {
+        #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: true, reduceTransparency: false) == .liquidGlass)
+        #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: false, reduceTransparency: false) == .opaque)
+        #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: true, reduceTransparency: true) == .opaque)
+        #expect(AmbientTabBarAppearanceMode.resolve(isLiquidGlassEnabled: false, reduceTransparency: true) == .opaque)
+
+        for theme in AmbientTheme.allCases where theme.isAmbientGlass {
+            #expect(theme.opaqueTabBarBackgroundColor != .clear)
+        }
+        #expect(AmbientTheme.amberWood.opaqueTabBarBackgroundColor != AmbientTheme.cobalt.opaqueTabBarBackgroundColor)
+    }
 }

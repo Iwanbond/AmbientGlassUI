@@ -78,6 +78,29 @@ public extension View {
     func ambientScreen() -> some View {
         modifier(AmbientScreenModifier())
     }
+
+    /// Synchronizes an iOS `TabView` / `UITabBar` surface with the active `AmbientTheme`
+    /// and Liquid Glass toggle: preserves native Liquid Glass when enabled, and switches
+    /// to a calm opaque theme-matched background when Liquid Glass is disabled.
+    func ambientTabBarChrome() -> some View {
+        modifier(AmbientTabBarChromeModifier())
+    }
+}
+
+/// Tab bar chrome policy driven by the Liquid Glass toggle and Reduce Transparency.
+public enum AmbientTabBarAppearanceMode: Equatable, Sendable {
+    case liquidGlass
+    case opaque
+
+    public static func resolve(
+        isLiquidGlassEnabled: Bool,
+        reduceTransparency: Bool = false
+    ) -> Self {
+        if !isLiquidGlassEnabled || reduceTransparency {
+            return .opaque
+        }
+        return .liquidGlass
+    }
 }
 
 /// Surface rendering policy for ambient cards and floating panels.
@@ -455,4 +478,84 @@ private struct AmbientScreenModifier: ViewModifier {
                 .ambientPageBackground()
         }
     }
+}
+
+private struct AmbientTabBarSyncKey: Equatable {
+    let theme: AmbientTheme
+    let mode: AmbientTabBarAppearanceMode
+}
+
+private struct AmbientTabBarChromeModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var mode: AmbientTabBarAppearanceMode {
+        AmbientTabBarAppearanceMode.resolve(
+            isLiquidGlassEnabled: isLiquidGlassEnabled,
+            reduceTransparency: reduceTransparency
+        )
+    }
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        let syncKey = AmbientTabBarSyncKey(theme: theme, mode: mode)
+        content
+            .toolbarBackground(
+                mode == .opaque ? AnyShapeStyle(theme.opaqueTabBarBackgroundColor) : AnyShapeStyle(.automatic),
+                for: .tabBar
+            )
+            .toolbarBackgroundVisibility(mode == .opaque ? .visible : .automatic, for: .tabBar)
+            .onAppear { Self.applyUITabBarAppearance(theme: theme, mode: mode) }
+            .onChange(of: syncKey) { _, next in
+                Self.applyUITabBarAppearance(theme: next.theme, mode: next.mode)
+            }
+        #else
+        content
+        #endif
+    }
+
+    #if os(iOS)
+    @MainActor
+    private static func applyUITabBarAppearance(theme: AmbientTheme, mode: AmbientTabBarAppearanceMode) {
+        let appearance = UITabBarAppearance()
+        switch mode {
+        case .opaque:
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundEffect = nil
+            appearance.backgroundColor = UIColor(theme.opaqueTabBarBackgroundColor)
+            appearance.shadowColor = theme.isAmbientGlass
+                ? UIColor.white.withAlphaComponent(0.12)
+                : UIColor.separator
+            UITabBar.appearance().isTranslucent = false
+            UITabBar.appearance().standardAppearance = appearance
+            UITabBar.appearance().scrollEdgeAppearance = appearance
+        case .liquidGlass:
+            appearance.configureWithDefaultBackground()
+            UITabBar.appearance().isTranslucent = true
+            UITabBar.appearance().standardAppearance = appearance
+            UITabBar.appearance().scrollEdgeAppearance = nil
+        }
+
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                updateTabBars(in: window, appearance: appearance, mode: mode)
+            }
+        }
+    }
+
+    @MainActor
+    private static func updateTabBars(in view: UIView, appearance: UITabBarAppearance, mode: AmbientTabBarAppearanceMode) {
+        if let tabBar = view as? UITabBar {
+            tabBar.isTranslucent = (mode == .liquidGlass)
+            tabBar.standardAppearance = appearance
+            tabBar.scrollEdgeAppearance = (mode == .opaque) ? appearance : nil
+            tabBar.setNeedsLayout()
+        }
+        for subview in view.subviews {
+            updateTabBars(in: subview, appearance: appearance, mode: mode)
+        }
+    }
+    #endif
 }

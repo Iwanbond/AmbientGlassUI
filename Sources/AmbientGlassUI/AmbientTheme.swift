@@ -295,6 +295,26 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         reduceTransparency ? reducedTransparencyListRowFillColor : listRowFillColor
     }
 
+    /// Calm, opaque tab bar background color used when Liquid Glass is disabled
+    /// (or Reduce Transparency is active), calibrated to harmonize with each theme.
+    public var opaqueTabBarBackgroundColor: Color {
+        switch self {
+        case .standard:
+            #if os(iOS)
+            return Color(uiColor: .systemBackground)
+            #elseif os(macOS)
+            return Color(nsColor: .windowBackgroundColor)
+            #else
+            return Color(.sRGB, white: 0.12, opacity: 1.0)
+            #endif
+        case .cobalt:    return Color(red: 0.047, green: 0.086, blue: 0.176) // #0C162D
+        case .emerald:   return Color(red: 0.039, green: 0.106, blue: 0.118) // #0A1B1E
+        case .indigo:    return Color(red: 0.075, green: 0.055, blue: 0.165) // #130E2A
+        case .slate:     return Color(red: 0.067, green: 0.086, blue: 0.125) // #111620
+        case .amberWood: return Color(red: 0.114, green: 0.071, blue: 0.039) // #1D120A
+        }
+    }
+
     /// Delicate top-to-bottom specular hairline border for dark smoked glass surfaces.
     public var cardBorderGradient: LinearGradient {
         LinearGradient(
