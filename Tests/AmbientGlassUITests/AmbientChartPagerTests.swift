@@ -147,21 +147,48 @@ struct AmbientChartPagerTests {
         env.isAmbientChartLiveUpdatesFrozen = true
         #expect(env.isAmbientChartLiveUpdatesFrozen)
 
-        // Viewport edge fade keeps leading Y-axis opaque and fades only the visible plot edges
+        // Viewport edge fade keeps leading Y-axis opaque, reserves a transparent gutter before
+        // `plotStart` so scrolled bars never reappear as a duplicated bright sliver, and keeps
+        // the trailing edge transparent when there is no trailing axis.
+        let floored = AmbientChartViewportEdgeFadeMask.Insets(
+            plotRect: CGRect(x: 54.7, y: 0, width: 280.4, height: 180),
+            totalWidth: 340
+        )
+        #expect(floored?.leading == 54)
+        #expect(floored?.trailing == 4)
+
         let stops = AmbientChartViewportEdgeFadeMask.gradientStops(
             totalWidth: 340,
             leadingInset: 40,
             trailingInset: 0,
-            fadeWidth: 10
+            fadeWidth: 10,
+            leadingClearGutter: 3
         )
-        #expect(stops.count == 6)
+        #expect(stops.count == 7)
         #expect(stops[0].color == .black)
+        #expect(abs(stops[1].location - 37.0 / 340.0) < 0.0001)
+        #expect(stops[1].color == .black)
+        #expect(abs(stops[2].location - (37.0 / 340.0 + 0.0001)) < 0.0001)
         #expect(stops[2].color == .clear)
-        #expect(abs(stops[2].location - 40.0 / 340.0) < 0.0001)
-        #expect(stops[3].color == .black)
-        #expect(abs(stops[3].location - 50.0 / 340.0) < 0.0001)
+        #expect(stops[3].color == .clear)
+        #expect(abs(stops[3].location - 40.0 / 340.0) < 0.0001)
         #expect(stops[4].color == .black)
-        #expect(abs(stops[4].location - 330.0 / 340.0) < 0.0001)
-        #expect(stops[5].color == .clear)
+        #expect(abs(stops[4].location - 50.0 / 340.0) < 0.0001)
+        #expect(stops[5].color == .black)
+        #expect(abs(stops[5].location - 330.0 / 340.0) < 0.0001)
+        #expect(stops[6].color == .clear)
+
+        let trailingStops = AmbientChartViewportEdgeFadeMask.gradientStops(
+            totalWidth: 340,
+            leadingInset: 40,
+            trailingInset: 4,
+            fadeWidth: 10,
+            leadingClearGutter: 3,
+            keepTrailingAxisOpaque: false
+        )
+        #expect(abs((trailingStops.last?.location ?? -1) - 1.0) < 0.0001)
+        #expect(trailingStops.last?.color == .clear)
+        #expect(abs(trailingStops[trailingStops.count - 2].location - 336.0 / 340.0) < 0.0001)
+        #expect(trailingStops[trailingStops.count - 2].color == .clear)
     }
 }

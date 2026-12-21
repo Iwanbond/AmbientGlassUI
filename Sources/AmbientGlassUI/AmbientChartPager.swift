@@ -871,7 +871,7 @@ private struct AmbientChartPeriodCard: View {
         .chartYAxis {
             AxisMarks(position: .leading) { val in
                 AxisGridLine().foregroundStyle(gridColor)
-                AxisValueLabel {
+                AxisValueLabel(horizontalSpacing: 6) {
                     if let d = val.as(Double.self) {
                         Text(formatYAxis(d))
                             .font(theme.numericFont(.caption2))
@@ -903,7 +903,9 @@ private struct AmbientChartPeriodCard: View {
                         AmbientChartViewportEdgeFadeMask(
                             leadingInset: plotLeadingInset,
                             trailingInset: plotTrailingInset,
-                            fadeWidth: 12
+                            fadeWidth: 12,
+                            leadingClearGutter: 3,
+                            keepTrailingAxisOpaque: false
                         )
                     } else {
                         Rectangle()
@@ -913,7 +915,7 @@ private struct AmbientChartPeriodCard: View {
                     GeometryReader { geometry in
                         let plotRect = proxy.plotFrame.map { geometry[$0] }
                         let containerRect = (proxy.plotContainerFrame ?? proxy.plotFrame).map { geometry[$0] }
-                        let measured = PlotInsetMeasure(plotRect: containerRect, totalWidth: geometry.size.width)
+                        let measured = AmbientChartViewportEdgeFadeMask.Insets(plotRect: containerRect, totalWidth: geometry.size.width)
                         Color.clear
                             .onChange(of: measured, initial: true) { _, next in
                                 guard let next else { return }
@@ -940,17 +942,6 @@ private struct AmbientChartPeriodCard: View {
                 }
         } else {
             domainChart
-        }
-    }
-
-    private struct PlotInsetMeasure: Equatable {
-        let leading: CGFloat
-        let trailing: CGFloat
-
-        init?(plotRect: CGRect?, totalWidth: CGFloat) {
-            guard let plotRect, totalWidth > 1, plotRect.width > 1 else { return nil }
-            self.leading = max(0, plotRect.minX.rounded())
-            self.trailing = max(0, (totalWidth - plotRect.maxX).rounded())
         }
     }
 
@@ -1042,24 +1033,49 @@ private struct AmbientChartScrollModifier: ViewModifier {
 }
 
 /// Viewport-aligned horizontal edge fade mask for `.chartScrollableAxes(.horizontal)` charts.
-/// Keeps leading/trailing axis areas 100% opaque while fading only the visible plot edges over
-/// a fixed point width so individual bars inside the scrolled canvas are never washed out.
+/// Keeps leading Y-axis labels 100% opaque while leaving a transparent safety gutter between
+/// the Y-axis labels and `plotStart` so bars crossing the scroll clip boundary never bleed into
+/// the opaque axis zone and reappear as a bright duplicated edge sliver.
 public struct AmbientChartViewportEdgeFadeMask: View, Equatable {
+    public struct Insets: Equatable, Sendable {
+        public let leading: CGFloat
+        public let trailing: CGFloat
+
+        public init?(plotRect: CGRect?, totalWidth: CGFloat) {
+            guard let plotRect, totalWidth > 1, plotRect.width > 1 else { return nil }
+            // Floor insets so fractional coordinates never round inward past the scroll clip edge.
+            self.leading = max(0, floor(plotRect.minX))
+            self.trailing = max(0, floor(totalWidth - plotRect.maxX))
+        }
+    }
+
     public var leadingInset: CGFloat
     public var trailingInset: CGFloat
     public var fadeWidth: CGFloat
+    public var leadingClearGutter: CGFloat
+    public var keepTrailingAxisOpaque: Bool
 
-    public init(leadingInset: CGFloat = 0, trailingInset: CGFloat = 0, fadeWidth: CGFloat = 10) {
+    public init(
+        leadingInset: CGFloat = 0,
+        trailingInset: CGFloat = 0,
+        fadeWidth: CGFloat = 10,
+        leadingClearGutter: CGFloat = 3,
+        keepTrailingAxisOpaque: Bool = false
+    ) {
         self.leadingInset = leadingInset
         self.trailingInset = trailingInset
         self.fadeWidth = fadeWidth
+        self.leadingClearGutter = leadingClearGutter
+        self.keepTrailingAxisOpaque = keepTrailingAxisOpaque
     }
 
     public static func gradientStops(
         totalWidth: CGFloat,
         leadingInset: CGFloat,
         trailingInset: CGFloat,
-        fadeWidth: CGFloat
+        fadeWidth: CGFloat,
+        leadingClearGutter: CGFloat = 3,
+        keepTrailingAxisOpaque: Bool = false
     ) -> [Gradient.Stop] {
         guard totalWidth > 1 else {
             return [.init(color: .black, location: 0), .init(color: .black, location: 1)]
@@ -1079,19 +1095,42 @@ public struct AmbientChartViewportEdgeFadeMask: View, Equatable {
         let fadeInEndLoc = (plotStart + clampedFade) / totalWidth
         let fadeOutStartLoc = (plotEnd - clampedFade) / totalWidth
         let endLoc = plotEnd / totalWidth
+        let safeGutter = max(0, leadingClearGutter)
 
         var stops: [Gradient.Stop] = []
-        if plotStart > 0.5 {
+        let leadingOpaqueEnd = plotStart - safeGutter
+        if leadingOpaqueEnd > 0.5 {
+            let opaqueEndLoc = leadingOpaqueEnd / totalWidth
             stops.append(.init(color: .black, location: 0))
-            stops.append(.init(color: .black, location: max(0, startLoc - 0.0001)))
+            stops.append(.init(color: .black, location: opaqueEndLoc))
+            let gutterStartLoc = min(startLoc, opaqueEndLoc + 0.0001)
+            if gutterStartLoc < startLoc - 0.00001 {
+                stops.append(.init(color: .clear, location: gutterStartLoc))
+            }
+        } else if plotStart > 0.5 {
+            stops.append(.init(color: .clear, location: 0))
         }
         stops.append(.init(color: .clear, location: startLoc))
         stops.append(.init(color: .black, location: fadeInEndLoc))
         stops.append(.init(color: .black, location: fadeOutStartLoc))
         stops.append(.init(color: .clear, location: endLoc))
         if totalWidth - plotEnd > 0.5 {
-            stops.append(.init(color: .black, location: min(1, endLoc + 0.0001)))
-            stops.append(.init(color: .black, location: 1))
+            if keepTrailingAxisOpaque {
+                let trailingOpaqueStart = plotEnd + safeGutter
+                if totalWidth - trailingOpaqueStart > 0.5 {
+                    let opaqueStartLoc = trailingOpaqueStart / totalWidth
+                    let gutterEndLoc = max(endLoc, opaqueStartLoc - 0.0001)
+                    if gutterEndLoc > endLoc + 0.00001 {
+                        stops.append(.init(color: .clear, location: gutterEndLoc))
+                    }
+                    stops.append(.init(color: .black, location: opaqueStartLoc))
+                    stops.append(.init(color: .black, location: 1))
+                } else {
+                    stops.append(.init(color: .clear, location: 1))
+                }
+            } else {
+                stops.append(.init(color: .clear, location: 1))
+            }
         }
         return stops
     }
@@ -1103,7 +1142,9 @@ public struct AmbientChartViewportEdgeFadeMask: View, Equatable {
                     totalWidth: geo.size.width,
                     leadingInset: leadingInset,
                     trailingInset: trailingInset,
-                    fadeWidth: fadeWidth
+                    fadeWidth: fadeWidth,
+                    leadingClearGutter: leadingClearGutter,
+                    keepTrailingAxisOpaque: keepTrailingAxisOpaque
                 ),
                 startPoint: .leading,
                 endPoint: .trailing
