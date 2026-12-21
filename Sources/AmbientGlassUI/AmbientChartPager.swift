@@ -903,7 +903,7 @@ private struct AmbientChartPeriodCard: View {
                         AmbientChartViewportEdgeFadeMask(
                             leadingInset: plotLeadingInset,
                             trailingInset: plotTrailingInset,
-                            fadeWidth: 10
+                            fadeWidth: 12
                         )
                     } else {
                         Rectangle()
@@ -912,7 +912,8 @@ private struct AmbientChartPeriodCard: View {
                 .chartOverlay { proxy in
                     GeometryReader { geometry in
                         let plotRect = proxy.plotFrame.map { geometry[$0] }
-                        let measured = PlotInsetMeasure(plotRect: plotRect, totalWidth: geometry.size.width)
+                        let containerRect = (proxy.plotContainerFrame ?? proxy.plotFrame).map { geometry[$0] }
+                        let measured = PlotInsetMeasure(plotRect: containerRect, totalWidth: geometry.size.width)
                         Color.clear
                             .onChange(of: measured, initial: true) { _, next in
                                 guard let next else { return }
