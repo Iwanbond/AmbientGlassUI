@@ -912,12 +912,16 @@ private struct AmbientChartPeriodCard: View {
                 .chartOverlay { proxy in
                     GeometryReader { geometry in
                         let plotRect = proxy.plotFrame.map { geometry[$0] }
+                        let measured = PlotInsetMeasure(plotRect: plotRect, totalWidth: geometry.size.width)
                         Color.clear
-                            .onAppear {
-                                updatePlotInsets(plotRect: plotRect, totalWidth: geometry.size.width)
-                            }
-                            .onChange(of: geometry.size.width) { _, newWidth in
-                                updatePlotInsets(plotRect: plotRect, totalWidth: newWidth)
+                            .onChange(of: measured, initial: true) { _, next in
+                                guard let next else { return }
+                                if abs(next.leading - plotLeadingInset) > 0.5 {
+                                    plotLeadingInset = next.leading
+                                }
+                                if abs(next.trailing - plotTrailingInset) > 0.5 {
+                                    plotTrailingInset = next.trailing
+                                }
                             }
                         if let pick, let plot = plotRect {
                             if let xInPlot = proxy.position(forX: pick.date) {
@@ -938,15 +942,14 @@ private struct AmbientChartPeriodCard: View {
         }
     }
 
-    private func updatePlotInsets(plotRect: CGRect?, totalWidth: CGFloat) {
-        guard let plotRect, totalWidth > 1 else { return }
-        let leading = max(0, plotRect.minX)
-        let trailing = max(0, totalWidth - plotRect.maxX)
-        if abs(leading - plotLeadingInset) > 1 {
-            plotLeadingInset = leading
-        }
-        if abs(trailing - plotTrailingInset) > 1 {
-            plotTrailingInset = trailing
+    private struct PlotInsetMeasure: Equatable {
+        let leading: CGFloat
+        let trailing: CGFloat
+
+        init?(plotRect: CGRect?, totalWidth: CGFloat) {
+            guard let plotRect, totalWidth > 1, plotRect.width > 1 else { return nil }
+            self.leading = max(0, plotRect.minX.rounded())
+            self.trailing = max(0, (totalWidth - plotRect.maxX).rounded())
         }
     }
 
