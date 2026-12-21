@@ -215,32 +215,41 @@ public struct AmbientBackgroundView: View {
         ZStack {
             theme.backgroundGradient
 
-            if AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: theme.isAmbientGlass, reduceMotion: reduceMotion) {
+            if theme.isAmbientGlass {
+                let animated = AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: true, reduceMotion: reduceMotion)
                 GeometryReader { proxy in
                     let span = max(proxy.size.width, proxy.size.height)
                     ZStack {
+                        // Delicate upper-side specular sheen for live luster under Liquid Glass cards.
                         RadialGradient(
-                            colors: [theme.ambientGlowColor.opacity(0.12), .clear],
-                            center: UnitPoint(x: phase ? 0.24 : 0.76, y: phase ? 0.78 : 0.64),
+                            colors: [theme.ambientHighlightColor.opacity(0.10), .clear],
+                            center: UnitPoint(x: animated && phase ? 0.82 : 0.90, y: animated && phase ? 0.24 : 0.18),
+                            startRadius: span * 0.02,
+                            endRadius: span * 0.50
+                        )
+                        // Clean mid-lower ambient bloom using `.screen` so light adds purity without greying.
+                        RadialGradient(
+                            colors: [theme.ambientGlowColor.opacity(0.13), .clear],
+                            center: UnitPoint(x: animated && phase ? 0.24 : 0.74, y: animated && phase ? 0.76 : 0.64),
                             startRadius: span * 0.04,
-                            endRadius: span * 0.58
+                            endRadius: span * 0.56
                         )
                         RadialGradient(
                             colors: [theme.ambientGlowColor.opacity(0.07), .clear],
-                            center: UnitPoint(x: phase ? 0.78 : 0.28, y: phase ? 0.60 : 0.80),
+                            center: UnitPoint(x: animated && phase ? 0.78 : 0.28, y: animated && phase ? 0.60 : 0.78),
                             startRadius: span * 0.02,
-                            endRadius: span * 0.48
+                            endRadius: span * 0.46
                         )
                     }
+                    .blendMode(.screen)
                     .allowsHitTesting(false)
                 }
-            }
 
-            if theme.isAmbientGlass {
+                // Subtle bottom grounding scrim keeps the native TabView crisp without muddying lower hues.
                 LinearGradient(
                     stops: [
-                        .init(color: .clear, location: 0.76),
-                        .init(color: Color.black.opacity(0.18), location: 1.00),
+                        .init(color: .clear, location: 0.86),
+                        .init(color: Color.black.opacity(0.10), location: 1.00),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
