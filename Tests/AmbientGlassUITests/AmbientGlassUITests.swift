@@ -28,6 +28,7 @@ struct AmbientGlassUITests {
         #expect(theme.preferredColorScheme == nil)
         #expect(theme.accentTint == nil)
         #expect(theme.gradientStops.isEmpty)
+        #expect(theme.auroraMeshColors.isEmpty)
         #expect(theme.ambientGlowColor == .clear)
         #expect(theme.ambientHighlightColor == .clear)
         #expect(theme.baseEnvironmentFont == nil)
@@ -46,6 +47,7 @@ struct AmbientGlassUITests {
             #expect(theme.preferredColorScheme == .dark)
             #expect(theme.accentTint != nil)
             #expect(theme.gradientStops.count == 5)
+            #expect(theme.auroraMeshColors.count == 9)
             #expect(theme.gradientStops.first?.location == 0.0)
             #expect(theme.gradientStops[1].location >= 0.25)
             #expect(theme.gradientStops.last?.location == 1.0)
@@ -69,15 +71,79 @@ struct AmbientGlassUITests {
         }
     }
 
-    @Test("AmbientBackgroundMotion respects Reduce Motion and skips standard theme")
+    @Test("AmbientBackgroundMotion respects Reduce Motion, Low Power Mode, inactive scene, scroll freeze, and Live Background toggle")
     func ambientBackgroundMotionContract() {
         #expect(AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: true, reduceMotion: false))
         #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: true, reduceMotion: true))
         #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: false, reduceMotion: false))
         #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: false, reduceMotion: true))
-        #expect(AmbientBackgroundMotion.cycleDuration >= 8.0)
+        #expect(AmbientBackgroundMotion.cycleDuration >= 14.0 && AmbientBackgroundMotion.cycleDuration <= 18.0)
+        #expect(abs(AmbientBackgroundMotion.frameInterval - 1.0 / 20.0) < 0.0001)
         #expect(!AmbientHDRSupport.supportsHDR(potentialEDRHeadroom: 1.0))
         #expect(AmbientHDRSupport.supportsHDR(potentialEDRHeadroom: 2.0))
+
+        #expect(AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: true, isLiveBackgroundEnabled: true, reduceMotion: false,
+            isLowPowerMode: false, isSceneActive: true, isScrollFrozen: false
+        ))
+        #expect(!AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: false, isLiveBackgroundEnabled: true, reduceMotion: false,
+            isLowPowerMode: false, isSceneActive: true, isScrollFrozen: false
+        ))
+        #expect(!AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: true, isLiveBackgroundEnabled: false, reduceMotion: false,
+            isLowPowerMode: false, isSceneActive: true, isScrollFrozen: false
+        ))
+        #expect(!AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: true, isLiveBackgroundEnabled: true, reduceMotion: true,
+            isLowPowerMode: false, isSceneActive: true, isScrollFrozen: false
+        ))
+        #expect(!AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: true, isLiveBackgroundEnabled: true, reduceMotion: false,
+            isLowPowerMode: true, isSceneActive: true, isScrollFrozen: false
+        ))
+        #expect(!AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: true, isLiveBackgroundEnabled: true, reduceMotion: false,
+            isLowPowerMode: false, isSceneActive: false, isScrollFrozen: false
+        ))
+        #expect(!AmbientBackgroundMotion.shouldAnimateAurora(
+            isAmbientGlass: true, isLiveBackgroundEnabled: true, reduceMotion: false,
+            isLowPowerMode: false, isSceneActive: true, isScrollFrozen: true
+        ))
+
+        #expect(!AmbientTheme.defaultLiveBackgroundStorageKey.isEmpty)
+        #expect(AmbientTheme.defaultLiveBackgroundStorageKey != AmbientTheme.defaultLiquidGlassStorageKey)
+        var env = EnvironmentValues()
+        #expect(env.isLiveBackgroundEnabled)
+        env.isLiveBackgroundEnabled = false
+        #expect(!env.isLiveBackgroundEnabled)
+
+        let p0 = AmbientAuroraMath.meshPoints(at: 0)
+        let p4 = AmbientAuroraMath.meshPoints(at: 4)
+        #expect(p0.count == 9)
+        #expect(p4.count == 9)
+        for pts in [p0, p4] {
+            #expect(pts[0] == SIMD2<Float>(0, 0))
+            #expect(pts[2] == SIMD2<Float>(1, 0))
+            #expect(pts[6] == SIMD2<Float>(0, 1))
+            #expect(pts[8] == SIMD2<Float>(1, 1))
+            for pt in pts {
+                #expect(pt.x >= 0 && pt.x <= 1)
+                #expect(pt.y >= 0 && pt.y <= 1)
+            }
+        }
+        #expect(p0[4] != p4[4])
+
+        for t in [0.0, 4.0, 8.0, 12.0] {
+            for c in [
+                AmbientAuroraMath.specularCenter(at: t),
+                AmbientAuroraMath.primaryGlowCenter(at: t),
+                AmbientAuroraMath.secondaryGlowCenter(at: t),
+            ] {
+                #expect(c.x >= 0 && c.x <= 1)
+                #expect(c.y >= 0 && c.y <= 1)
+            }
+        }
     }
 
     @Test("Bundled Manrope font resource exists and registers with CoreText")
@@ -131,6 +197,7 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.slate.title == "Slate")
             #expect(AmbientTheme.amberWood.title == "Amber Wood")
             #expect(AmbientStrings.localized("Liquid Glass") == "Liquid Glass")
+            #expect(AmbientStrings.localized("Live Background") == "Live Background")
         }
         AmbientStrings.$localeOverride.withValue(Locale(identifier: "ru")) {
             #expect(AmbientTheme.standard.title == "Стандартный")
@@ -140,6 +207,7 @@ struct AmbientGlassUITests {
             #expect(AmbientTheme.slate.title == "Графит")
             #expect(AmbientTheme.amberWood.title == "Янтарное дерево")
             #expect(AmbientStrings.localized("Liquid Glass") == "Жидкое стекло")
+            #expect(AmbientStrings.localized("Live Background") == "Живой фон")
         }
     }
 

@@ -158,9 +158,16 @@ public enum AmbientChartPagerVisibility {
 }
 
 /// Pure outer-clipping policy for cross-height pager cards: clips strictly while a taller card
-/// is folded shorter than its natural full height during a swipe, leaving resting cards unclipped.
+/// is folded shorter than its natural full height during a drag OR while a spring settle animation
+/// is in flight (preventing the expanding card from unclipping on frame 1 and overlapping sibling cards),
+/// leaving resting cards unclipped so their native Liquid Glass rim renders untouched.
 public enum AmbientChartCardClipping {
-    public static func shouldClip(fullHeight: CGFloat?, displayedHeight: CGFloat?) -> Bool {
+    public static func shouldClip(
+        fullHeight: CGFloat?,
+        displayedHeight: CGFloat?,
+        isSettling: Bool = false
+    ) -> Bool {
+        if isSettling { return true }
         guard let fullHeight, let displayedHeight else { return false }
         return displayedHeight < fullHeight - 0.5
     }
@@ -216,5 +223,144 @@ public enum AmbientChartDomain {
         let hiInterval = calendar.dateInterval(of: granularity, for: last)
         let hi = hiInterval?.end ?? last
         return lo <= hi ? lo ... hi : nil
+    }
+}
+
+/// Overflow-safe time-axis stride and label-filtering configuration for live sliding Swift Charts.
+/// Keeps leading-anchored `AxisValueLabel`s strictly inside `[0, plotWidth]` while preserving
+/// grid lines on every wall-clock stride tick.
+public struct AmbientChartTimeAxisConfig: Equatable, Sendable {
+    public let component: Calendar.Component
+    public let count: Int
+    public let showsSeconds: Bool
+
+    public init(component: Calendar.Component, count: Int, showsSeconds: Bool) {
+        self.component = component
+        self.count = count
+        self.showsSeconds = showsSeconds
+    }
+
+    public var stepSeconds: TimeInterval {
+        switch component {
+        case .second: return TimeInterval(count)
+        case .minute: return TimeInterval(count * 60)
+        case .hour: return TimeInterval(count * 3600)
+        case .day: return TimeInterval(count * 86400)
+        default: return TimeInterval(count)
+        }
+    }
+
+    public var axisDateFormat: Date.FormatStyle {
+        showsSeconds ? .dateTime.hour().minute().second() : .dateTime.hour().minute()
+    }
+
+    public static func configuration(for span: TimeInterval) -> AmbientChartTimeAxisConfig {
+        let s = max(0, span)
+        if s < 180 {
+            if s <= 60 { return .init(component: .second, count: 10, showsSeconds: true) }
+            if s <= 90 { return .init(component: .second, count: 15, showsSeconds: true) }
+            return .init(component: .second, count: 30, showsSeconds: true)
+        } else if s <= 15 * 60 {
+            return .init(component: .minute, count: s <= 10 * 60 ? 2 : 3, showsSeconds: false)
+        } else if s < 3600 {
+            return .init(component: .minute, count: s <= 30 * 60 ? 5 : 10, showsSeconds: false)
+        } else {
+            if s <= 90 * 60 { return .init(component: .minute, count: 15, showsSeconds: false) }
+            if s <= 3 * 3600 { return .init(component: .minute, count: 30, showsSeconds: false) }
+            if s <= 6 * 3600 { return .init(component: .hour, count: 1, showsSeconds: false) }
+            if s <= 12 * 3600 { return .init(component: .hour, count: 2, showsSeconds: false) }
+            return .init(component: .hour, count: 4, showsSeconds: false)
+        }
+    }
+
+    public static func xDomain(for timestamps: [Date]) -> ClosedRange<Date>? {
+        guard timestamps.count >= 2,
+              let earliest = timestamps.min(),
+              let latest = timestamps.max(),
+              latest > earliest else {
+            return nil
+        }
+        return earliest ... latest
+    }
+
+    public func formatLabel(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        var style = axisDateFormat
+        style.locale = locale
+        style.timeZone = timeZone
+        return date.formatted(style)
+    }
+
+    public func strideDates(in range: ClosedRange<Date>, calendar: Calendar = .current) -> [Date] {
+        guard count > 0, range.upperBound > range.lowerBound else { return [] }
+        let anchorComponent: Calendar.Component = switch component {
+        case .second: .minute
+        case .minute: .hour
+        case .hour: .day
+        default: .day
+        }
+        var current = calendar.dateInterval(of: anchorComponent, for: range.lowerBound)?.start
+            ?? calendar.startOfDay(for: range.lowerBound)
+        var guardSteps = 0
+        while current < range.lowerBound, guardSteps < 256 {
+            guard let next = calendar.date(byAdding: component, value: count, to: current), next > current else {
+                return []
+            }
+            current = next
+            guardSteps += 1
+        }
+        var dates: [Date] = []
+        let maxTicks = 64
+        while current <= range.upperBound, dates.count < maxTicks {
+            dates.append(current)
+            guard let next = calendar.date(byAdding: component, value: count, to: current), next > current else {
+                break
+            }
+            current = next
+        }
+        return dates
+    }
+
+    public func estimatedLabelWidth(
+        locale: Locale = .current,
+        dynamicTypeSize: DynamicTypeSize = .large
+    ) -> CGFloat {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let sample = cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 23, minute: 59, second: 59))
+            ?? Date(timeIntervalSinceReferenceDate: 0)
+        let sampleText = formatLabel(sample, locale: locale, timeZone: cal.timeZone)
+        let charCount = max(showsSeconds ? 8 : 5, sampleText.count)
+        let scale: CGFloat = switch dynamicTypeSize {
+        case .xSmall, .small, .medium, .large: 1.0
+        case .xLarge: 1.12
+        case .xxLarge: 1.24
+        case .xxxLarge: 1.38
+        case .accessibility1: 1.85
+        case .accessibility2: 2.25
+        case .accessibility3: 2.70
+        case .accessibility4: 3.15
+        case .accessibility5: 3.65
+        @unknown default: 1.4
+        }
+        return (CGFloat(charCount) * 7.0 + 8.0) * scale
+    }
+
+    public func labelDates(
+        in range: ClosedRange<Date>,
+        plotWidth: CGFloat?,
+        calendar: Calendar = .current,
+        locale: Locale = .current,
+        dynamicTypeSize: DynamicTypeSize = .large
+    ) -> [Date] {
+        let span = range.upperBound.timeIntervalSince(range.lowerBound)
+        guard span > 0 else { return [] }
+        let effectiveWidth = max(120, plotWidth ?? 240)
+        let labelWidth = estimatedLabelWidth(locale: locale, dynamicTypeSize: dynamicTypeSize)
+        let maxFraction = max(0, 1.0 - Double(labelWidth / effectiveWidth))
+        guard maxFraction > 0 else { return [] }
+        return strideDates(in: range, calendar: calendar).filter { date in
+            let fraction = date.timeIntervalSince(range.lowerBound) / span
+            return fraction >= 0 && fraction <= maxFraction
+        }
     }
 }

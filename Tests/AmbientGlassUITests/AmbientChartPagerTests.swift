@@ -133,12 +133,14 @@ struct AmbientChartPagerTests {
         #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 0, settledIndex: 1, targetIndex: 1))
         #expect(AmbientChartPagerVisibility.shouldEnableGlassChrome(index: 2, settledIndex: 1, targetIndex: 1))
 
-        // Outer height folding clips strictly when folded shorter than fullHeight
+        // Outer height folding clips strictly when folded shorter than fullHeight OR during spring settle
         #expect(AmbientChartHeightInterpolator.displayedCardHeight(fullHeight: 320, slotHeight: 260) == 260)
         #expect(AmbientChartHeightInterpolator.displayedCardHeight(fullHeight: 260, slotHeight: 320) == 260)
         #expect(!AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: nil))
         #expect(!AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 320))
         #expect(!AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 319.7))
+        #expect(AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 320, isSettling: true))
+        #expect(AmbientChartCardClipping.shouldClip(fullHeight: nil, displayedHeight: 320, isSettling: true))
         #expect(AmbientChartCardClipping.shouldClip(fullHeight: 320, displayedHeight: 260))
 
         // Scroll freeze environment defaults to false and toggles cleanly
@@ -190,5 +192,51 @@ struct AmbientChartPagerTests {
         #expect(trailingStops.last?.color == .clear)
         #expect(abs(trailingStops[trailingStops.count - 2].location - 336.0 / 340.0) < 0.0001)
         #expect(trailingStops[trailingStops.count - 2].color == .clear)
+    }
+
+    @Test("Time axis filters trailing labels so digits never overflow chart bounds across sliding windows")
+    func timeAxisPreventsTrailingOverflow() {
+        let base = utcCalendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 9, minute: 30, second: 0))!
+        #expect(AmbientChartTimeAxisConfig.xDomain(for: [base]) == nil)
+
+        let config60 = AmbientChartTimeAxisConfig.configuration(for: 60)
+        let ruLocale = Locale(identifier: "ru_RU")
+        for plotWidth in [CGFloat(240), CGFloat(290), CGFloat(560)] {
+            for dynamicType in [DynamicTypeSize.large, .xxxLarge, .accessibility2] {
+                let labelWidth = config60.estimatedLabelWidth(locale: ruLocale, dynamicTypeSize: dynamicType)
+                for offset in 0..<60 {
+                    let start = base.addingTimeInterval(TimeInterval(offset))
+                    let end = start.addingTimeInterval(60)
+                    let domain = start ... end
+                    let grid = config60.strideDates(in: domain, calendar: utcCalendar)
+                    let labels = config60.labelDates(
+                        in: domain,
+                        plotWidth: plotWidth,
+                        calendar: utcCalendar,
+                        locale: ruLocale,
+                        dynamicTypeSize: dynamicType
+                    )
+                    #expect(!grid.isEmpty)
+                    for labelDate in labels {
+                        #expect(grid.contains(labelDate))
+                        let x = CGFloat(labelDate.timeIntervalSince(start) / 60.0) * plotWidth
+                        #expect(x >= 0)
+                        #expect(x + labelWidth <= plotWidth + 0.001)
+                    }
+                }
+            }
+        }
+
+        let boundaryStart = base.addingTimeInterval(20)
+        let boundaryEnd = base.addingTimeInterval(80)
+        let boundaryLabels = config60.labelDates(
+            in: boundaryStart ... boundaryEnd,
+            plotWidth: 290,
+            calendar: utcCalendar,
+            locale: ruLocale,
+            dynamicTypeSize: .large
+        )
+        #expect(boundaryLabels.contains(boundaryStart))
+        #expect(!boundaryLabels.contains(boundaryEnd))
     }
 }

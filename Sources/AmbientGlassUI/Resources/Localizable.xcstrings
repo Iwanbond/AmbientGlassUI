@@ -67,6 +67,17 @@
         }
       }
     },
+    "Live Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Живой фон"
+          }
+        }
+      }
+    },
     "Slate" : {
       "extractionState" : "manual",
       "localizations" : {

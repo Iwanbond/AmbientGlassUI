@@ -24,6 +24,9 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     /// Default `UserDefaults` key used by `.ambientGlassRoot()` and `AmbientLiquidGlassToggle`.
     public static let defaultLiquidGlassStorageKey = "ambientGlassLiquidGlassEnabled"
 
+    /// Default `UserDefaults` key used by `.ambientGlassRoot()` and `AmbientLiveBackgroundToggle`.
+    public static let defaultLiveBackgroundStorageKey = "ambientGlassLiveBackgroundEnabled"
+
     public var id: String { rawValue }
 
     /// Localized display name (`en` / `ru` bundled in `Bundle.module`).
@@ -139,6 +142,26 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         case .slate:     return Color(red: 0.56, green: 0.68, blue: 0.84)
         case .amberWood: return Color(red: 1.00, green: 0.72, blue: 0.30)
         }
+    }
+
+    /// 3×3 row-major color palette for the animated aurora `MeshGradient` background.
+    /// Row 0 preserves a deep obsidian canopy; Row 1 forms the undulating dark/color aurora curtain;
+    /// Row 2 anchors the lower canvas with rich, clean signature hue under Liquid Glass cards and `TabView`.
+    /// Empty for `.standard`.
+    public var auroraMeshColors: [Color] {
+        let stops = gradientStops
+        guard stops.count == 5 else { return [] }
+        return [
+            stops[0].color,
+            stops[0].color,
+            stops[1].color,
+            stops[1].color,
+            stops[2].color,
+            stops[3].color,
+            stops[3].color,
+            stops[2].color,
+            stops[4].color,
+        ]
     }
 
     /// High-contrast accent tint for interactive links, controls, and icons over each gradient.
@@ -526,6 +549,10 @@ private struct AmbientLiquidGlassEnabledKey: EnvironmentKey {
     static let defaultValue: Bool = true
 }
 
+private struct AmbientLiveBackgroundEnabledKey: EnvironmentKey {
+    static let defaultValue: Bool = true
+}
+
 public extension EnvironmentValues {
     var ambientTheme: AmbientTheme {
         get { self[AmbientThemeKey.self] }
@@ -537,6 +564,13 @@ public extension EnvironmentValues {
     var isLiquidGlassEnabled: Bool {
         get { self[AmbientLiquidGlassEnabledKey.self] }
         set { self[AmbientLiquidGlassEnabledKey.self] = newValue }
+    }
+
+    /// Controls whether colored ambient themes animate their 3×3 aurora `MeshGradient` (`true`, default)
+    /// or stay on the static ambient gradient (`false`).
+    var isLiveBackgroundEnabled: Bool {
+        get { self[AmbientLiveBackgroundEnabledKey.self] }
+        set { self[AmbientLiveBackgroundEnabledKey.self] = newValue }
     }
 }
 

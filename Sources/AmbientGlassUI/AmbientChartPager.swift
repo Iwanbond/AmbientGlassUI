@@ -466,7 +466,8 @@ public struct AmbientChartPager<TrailingControl: View>: View {
                         )
                         let isClipped = AmbientChartCardClipping.shouldClip(
                             fullHeight: fullHeight,
-                            displayedHeight: displayedHeight
+                            displayedHeight: displayedHeight,
+                            isSettling: isSettling
                         )
                         // Keep `.ambientGlassCard(...)` at its constant full natural height so Metal
                         // never rebuilds the Liquid Glass refraction lens during 120 Hz swipes.

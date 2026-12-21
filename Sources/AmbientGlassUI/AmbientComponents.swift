@@ -120,6 +120,40 @@ public struct AmbientLiquidGlassToggle: View {
     }
 }
 
+/// Native `Toggle` controlling whether colored ambient themes render the animated
+/// 3×3 aurora `MeshGradient` (`true`, default) or stay on the static ambient gradient (`false`).
+public struct AmbientLiveBackgroundToggle: View {
+    @Environment(\.ambientTheme) private var theme
+    @AppStorage private var isLiveBackgroundEnabled: Bool
+    private let title: String
+    private let icon: String
+    private let iconRole: AmbientIconRole
+
+    public init(
+        title: String? = nil,
+        icon: String = "water.waves",
+        iconRole: AmbientIconRole = .hint,
+        storageKey: String = AmbientTheme.defaultLiveBackgroundStorageKey
+    ) {
+        self.title = title ?? AmbientStrings.localized("Live Background")
+        self.icon = icon
+        self.iconRole = iconRole
+        _isLiveBackgroundEnabled = AppStorage(wrappedValue: true, storageKey)
+    }
+
+    public var body: some View {
+        Toggle(isOn: $isLiveBackgroundEnabled) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon)
+                    .foregroundStyle(iconRole.color(for: theme))
+                    .symbolRenderingMode(.hierarchical)
+            }
+        }
+    }
+}
+
 // MARK: - Card & Row
 
 /// Reusable glass card container with an uppercase header and optional trailing caption.
