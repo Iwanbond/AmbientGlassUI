@@ -190,6 +190,55 @@ private struct AmbientGlassRootModifier: ViewModifier {
     }
 }
 
+/// Detects whether the current display hardware supports Extended Dynamic Range (HDR/EDR),
+/// falling back cleanly to SDR on non-XDR displays.
+public enum AmbientHDRSupport {
+    public static func supportsHDR(potentialEDRHeadroom: CGFloat) -> Bool {
+        potentialEDRHeadroom > 1.01
+    }
+
+    @MainActor
+    public static var isSupported: Bool {
+        #if os(iOS)
+        let headroom = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.screen.potentialEDRHeadroom }
+            .max() ?? 1.0
+        return supportsHDR(potentialEDRHeadroom: headroom)
+        #elseif os(macOS)
+        let headroom = NSScreen.screens
+            .map(\.maximumPotentialExtendedDynamicRangeColorComponentValue)
+            .max() ?? 1.0
+        return supportsHDR(potentialEDRHeadroom: headroom)
+        #else
+        return false
+        #endif
+    }
+}
+
+private extension View {
+    @MainActor
+    @ViewBuilder
+    func ambientHDRDynamicRange() -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            self.allowedDynamicRange(AmbientHDRSupport.isSupported ? .constrainedHigh : .standard)
+        } else {
+            self
+        }
+    }
+}
+
+private extension Color {
+    @MainActor
+    func ambientHDRBoost(_ stops: Double) -> Color {
+        guard AmbientHDRSupport.isSupported, stops > 0 else { return self }
+        if #available(iOS 26.0, macOS 26.0, *) {
+            return self.exposureAdjust(stops)
+        } else {
+            return self
+        }
+    }
+}
+
 /// Motion contract for the subtle live ambient background canvas.
 public enum AmbientBackgroundMotion {
     public static let cycleDuration: Double = 11.0
@@ -220,35 +269,47 @@ public struct AmbientBackgroundView: View {
                 GeometryReader { proxy in
                     let span = max(proxy.size.width, proxy.size.height)
                     ZStack {
-                        // Delicate upper-side specular sheen for live luster under Liquid Glass cards.
+                        // White-core HDR specular sheen so Liquid Glass cards refract crisp light.
                         RadialGradient(
-                            colors: [theme.ambientHighlightColor.opacity(0.10), .clear],
-                            center: UnitPoint(x: animated && phase ? 0.82 : 0.90, y: animated && phase ? 0.24 : 0.18),
-                            startRadius: span * 0.02,
-                            endRadius: span * 0.50
+                            stops: [
+                                .init(color: Color.white.ambientHDRBoost(0.45).opacity(0.14), location: 0.00),
+                                .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.30).opacity(0.11), location: 0.32),
+                                .init(color: .clear, location: 1.00),
+                            ],
+                            center: UnitPoint(x: animated && phase ? 0.80 : 0.90, y: animated && phase ? 0.24 : 0.16),
+                            startRadius: span * 0.01,
+                            endRadius: span * 0.54
                         )
-                        // Clean mid-lower ambient bloom using `.screen` so light adds purity without greying.
+                        // Luminous HDR mid-lower ambient bloom using additive light (no muddy greying).
                         RadialGradient(
-                            colors: [theme.ambientGlowColor.opacity(0.13), .clear],
+                            stops: [
+                                .init(color: theme.ambientGlowColor.ambientHDRBoost(0.35).opacity(0.20), location: 0.00),
+                                .init(color: theme.ambientGlowColor.ambientHDRBoost(0.15).opacity(0.08), location: 0.45),
+                                .init(color: .clear, location: 1.00),
+                            ],
                             center: UnitPoint(x: animated && phase ? 0.24 : 0.74, y: animated && phase ? 0.76 : 0.64),
-                            startRadius: span * 0.04,
-                            endRadius: span * 0.56
+                            startRadius: span * 0.02,
+                            endRadius: span * 0.58
                         )
                         RadialGradient(
-                            colors: [theme.ambientGlowColor.opacity(0.07), .clear],
-                            center: UnitPoint(x: animated && phase ? 0.78 : 0.28, y: animated && phase ? 0.60 : 0.78),
-                            startRadius: span * 0.02,
+                            stops: [
+                                .init(color: Color.white.ambientHDRBoost(0.30).opacity(0.08), location: 0.00),
+                                .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.25).opacity(0.10), location: 0.35),
+                                .init(color: .clear, location: 1.00),
+                            ],
+                            center: UnitPoint(x: animated && phase ? 0.78 : 0.28, y: animated && phase ? 0.58 : 0.78),
+                            startRadius: span * 0.01,
                             endRadius: span * 0.46
                         )
                     }
-                    .blendMode(.screen)
                     .allowsHitTesting(false)
                 }
+                .blendMode(.plusLighter)
 
                 // Subtle bottom grounding scrim keeps the native TabView crisp without muddying lower hues.
                 LinearGradient(
                     stops: [
-                        .init(color: .clear, location: 0.86),
+                        .init(color: .clear, location: 0.88),
                         .init(color: Color.black.opacity(0.10), location: 1.00),
                     ],
                     startPoint: .top,
@@ -257,6 +318,7 @@ public struct AmbientBackgroundView: View {
                 .allowsHitTesting(false)
             }
         }
+        .ambientHDRDynamicRange()
         .onAppear {
             guard AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: theme.isAmbientGlass, reduceMotion: reduceMotion) else {
                 phase = false

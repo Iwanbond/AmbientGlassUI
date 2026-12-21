@@ -76,6 +76,8 @@ struct AmbientGlassUITests {
         #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: false, reduceMotion: false))
         #expect(!AmbientBackgroundMotion.shouldAnimate(isAmbientGlass: false, reduceMotion: true))
         #expect(AmbientBackgroundMotion.cycleDuration >= 8.0)
+        #expect(!AmbientHDRSupport.supportsHDR(potentialEDRHeadroom: 1.0))
+        #expect(AmbientHDRSupport.supportsHDR(potentialEDRHeadroom: 2.0))
     }
 
     @Test("Bundled Manrope font resource exists and registers with CoreText")
