@@ -32,6 +32,7 @@ struct AmbientGlassUITests {
         #expect(theme.chartPrimaryColor == .green)
         #expect(theme.chartSecondaryColor == .orange)
         #expect(theme.chartTotalColor == .secondary)
+        #expect(theme.chartGridLineColor == Color.primary.opacity(0.08))
     }
 
     @Test("Ambient glass themes provide dark scheme, 5 balanced gradient stops, dark glass tints, and unified SF Pro typography")
@@ -61,6 +62,7 @@ struct AmbientGlassUITests {
             #expect(theme.chartPrimaryColor != .green)
             #expect(theme.chartSecondaryColor != .orange)
             #expect(theme.chartTotalColor != .secondary)
+            #expect(theme.chartGridLineColor == Color.white.opacity(0.20))
         }
     }
 

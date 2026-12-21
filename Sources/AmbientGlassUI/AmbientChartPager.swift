@@ -700,6 +700,8 @@ private struct AmbientChartPeriodCard: View {
 
     @State private var selectedDate: Date?
     @State private var scrollDate: Date = .now
+    @State private var plotLeadingInset: CGFloat = 0
+    @State private var plotTrailingInset: CGFloat = 0
 
     private var selectionBinding: Binding<Date?> {
         Binding(
@@ -828,6 +830,7 @@ private struct AmbientChartPeriodCard: View {
             ? AmbientChartPagerMath.axisLabelDates(from: bucketDates, compact: compact, plotWidth: plotWidth)
             : []
         let pick = activeBucket?.badge
+        let gridColor = theme.chartGridLineColor
 
         let base = Chart(data.rows, id: \.id) { row in
             let selected = pick.map {
@@ -849,14 +852,14 @@ private struct AmbientChartPeriodCard: View {
         .chartXAxis {
             if monthly && monthLabels.count < bucketDates.count {
                 AxisMarks(values: .stride(by: .month, count: 1)) { _ in
-                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
+                    AxisGridLine().foregroundStyle(gridColor)
                 }
                 AxisMarks(values: monthLabels) { _ in
                     AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits), centered: true)
                 }
             } else {
                 AxisMarks(values: .stride(by: data.granularity, count: 1)) { _ in
-                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
+                    AxisGridLine().foregroundStyle(gridColor)
                     if monthly {
                         AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits), centered: true)
                     } else {
@@ -867,7 +870,7 @@ private struct AmbientChartPeriodCard: View {
         }
         .chartYAxis {
             AxisMarks(position: .leading) { val in
-                AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
+                AxisGridLine().foregroundStyle(gridColor)
                 AxisValueLabel {
                     if let d = val.as(Double.self) {
                         Text(formatYAxis(d))
@@ -879,23 +882,6 @@ private struct AmbientChartPeriodCard: View {
         }
         .chartLegend(.hidden)
         .chartPlotStyle { $0.background(.clear) }
-        .chartOverlay { proxy in
-            GeometryReader { geometry in
-                if let pick, let anchor = proxy.plotFrame {
-                    let plot = geometry[anchor]
-                    if let xInPlot = proxy.position(forX: pick.date) {
-                        let yInPlot = proxy.position(forY: pick.peakY) ?? plot.height
-                        let x = plot.origin.x + xInPlot
-                        let y = max(18, plot.origin.y + yInPlot - 22)
-                        if x >= plot.minX, x <= plot.maxX {
-                            badgeView(pick)
-                                .position(x: x, y: y)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                }
-            }
-        }
         .frame(height: chartHeight)
         .animation(nil, value: pick?.date)
 
@@ -912,8 +898,55 @@ private struct AmbientChartPeriodCard: View {
                     }
                 }
                 .modifier(AmbientChartScrollModifier(days: data.visibleDays, position: $scrollDate))
+                .mask {
+                    if data.visibleDays != nil {
+                        AmbientChartViewportEdgeFadeMask(
+                            leadingInset: plotLeadingInset,
+                            trailingInset: plotTrailingInset,
+                            fadeWidth: 10
+                        )
+                    } else {
+                        Rectangle()
+                    }
+                }
+                .chartOverlay { proxy in
+                    GeometryReader { geometry in
+                        let plotRect = proxy.plotFrame.map { geometry[$0] }
+                        Color.clear
+                            .onAppear {
+                                updatePlotInsets(plotRect: plotRect, totalWidth: geometry.size.width)
+                            }
+                            .onChange(of: geometry.size.width) { _, newWidth in
+                                updatePlotInsets(plotRect: plotRect, totalWidth: newWidth)
+                            }
+                        if let pick, let plot = plotRect {
+                            if let xInPlot = proxy.position(forX: pick.date) {
+                                let yInPlot = proxy.position(forY: pick.peakY) ?? plot.height
+                                let x = plot.origin.x + xInPlot
+                                let y = max(18, plot.origin.y + yInPlot - 22)
+                                if x >= plot.minX, x <= plot.maxX {
+                                    badgeView(pick)
+                                        .position(x: x, y: y)
+                                        .allowsHitTesting(false)
+                                }
+                            }
+                        }
+                    }
+                }
         } else {
             domainChart
+        }
+    }
+
+    private func updatePlotInsets(plotRect: CGRect?, totalWidth: CGFloat) {
+        guard let plotRect, totalWidth > 1 else { return }
+        let leading = max(0, plotRect.minX)
+        let trailing = max(0, totalWidth - plotRect.maxX)
+        if abs(leading - plotLeadingInset) > 1 {
+            plotLeadingInset = leading
+        }
+        if abs(trailing - plotTrailingInset) > 1 {
+            plotTrailingInset = trailing
         }
     }
 
@@ -1001,5 +1034,77 @@ private struct AmbientChartScrollModifier: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Viewport-aligned horizontal edge fade mask for `.chartScrollableAxes(.horizontal)` charts.
+/// Keeps leading/trailing axis areas 100% opaque while fading only the visible plot edges over
+/// a fixed point width so individual bars inside the scrolled canvas are never washed out.
+public struct AmbientChartViewportEdgeFadeMask: View, Equatable {
+    public var leadingInset: CGFloat
+    public var trailingInset: CGFloat
+    public var fadeWidth: CGFloat
+
+    public init(leadingInset: CGFloat = 0, trailingInset: CGFloat = 0, fadeWidth: CGFloat = 10) {
+        self.leadingInset = leadingInset
+        self.trailingInset = trailingInset
+        self.fadeWidth = fadeWidth
+    }
+
+    public static func gradientStops(
+        totalWidth: CGFloat,
+        leadingInset: CGFloat,
+        trailingInset: CGFloat,
+        fadeWidth: CGFloat
+    ) -> [Gradient.Stop] {
+        guard totalWidth > 1 else {
+            return [.init(color: .black, location: 0), .init(color: .black, location: 1)]
+        }
+        let plotStart = min(max(0, leadingInset), totalWidth)
+        let plotEnd = max(plotStart, totalWidth - max(0, trailingInset))
+        let plotWidth = plotEnd - plotStart
+        guard plotWidth > 2 else {
+            return [.init(color: .black, location: 0), .init(color: .black, location: 1)]
+        }
+        let clampedFade = min(max(0, fadeWidth), plotWidth * 0.25)
+        guard clampedFade > 0 else {
+            return [.init(color: .black, location: 0), .init(color: .black, location: 1)]
+        }
+
+        let startLoc = plotStart / totalWidth
+        let fadeInEndLoc = (plotStart + clampedFade) / totalWidth
+        let fadeOutStartLoc = (plotEnd - clampedFade) / totalWidth
+        let endLoc = plotEnd / totalWidth
+
+        var stops: [Gradient.Stop] = []
+        if plotStart > 0.5 {
+            stops.append(.init(color: .black, location: 0))
+            stops.append(.init(color: .black, location: max(0, startLoc - 0.0001)))
+        }
+        stops.append(.init(color: .clear, location: startLoc))
+        stops.append(.init(color: .black, location: fadeInEndLoc))
+        stops.append(.init(color: .black, location: fadeOutStartLoc))
+        stops.append(.init(color: .clear, location: endLoc))
+        if totalWidth - plotEnd > 0.5 {
+            stops.append(.init(color: .black, location: min(1, endLoc + 0.0001)))
+            stops.append(.init(color: .black, location: 1))
+        }
+        return stops
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            LinearGradient(
+                stops: Self.gradientStops(
+                    totalWidth: geo.size.width,
+                    leadingInset: leadingInset,
+                    trailingInset: trailingInset,
+                    fadeWidth: fadeWidth
+                ),
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
+        .allowsHitTesting(false)
     }
 }

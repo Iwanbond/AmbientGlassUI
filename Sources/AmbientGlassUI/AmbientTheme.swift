@@ -157,6 +157,12 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         isAmbientGlass ? Color.white.opacity(0.85) : .secondary
     }
 
+    /// Chart axis grid line color: 20% white on colored ambient glass themes for crisp contrast
+    /// over dark smoked glass, and 8% adaptive `Color.primary` in Standard (light & dark).
+    public var chartGridLineColor: Color {
+        isAmbientGlass ? Color.white.opacity(0.20) : Color.primary.opacity(0.08)
+    }
+
     /// Harmonized, theme-calibrated icon color for settings and hub list rows.
     /// Avoids harsh neon primaries so rows integrate naturally on warm themes
     /// like `.amberWood` and cool dark glass canvases alike.

@@ -146,5 +146,22 @@ struct AmbientChartPagerTests {
         #expect(!env.isAmbientChartLiveUpdatesFrozen)
         env.isAmbientChartLiveUpdatesFrozen = true
         #expect(env.isAmbientChartLiveUpdatesFrozen)
+
+        // Viewport edge fade keeps leading Y-axis opaque and fades only the visible plot edges
+        let stops = AmbientChartViewportEdgeFadeMask.gradientStops(
+            totalWidth: 340,
+            leadingInset: 40,
+            trailingInset: 0,
+            fadeWidth: 10
+        )
+        #expect(stops.count == 6)
+        #expect(stops[0].color == .black)
+        #expect(stops[2].color == .clear)
+        #expect(abs(stops[2].location - 40.0 / 340.0) < 0.0001)
+        #expect(stops[3].color == .black)
+        #expect(abs(stops[3].location - 50.0 / 340.0) < 0.0001)
+        #expect(stops[4].color == .black)
+        #expect(abs(stops[4].location - 330.0 / 340.0) < 0.0001)
+        #expect(stops[5].color == .clear)
     }
 }
