@@ -66,51 +66,51 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Top-to-bottom ambient gradient stops. Empty for `.standard`.
-    /// Each ambient theme starts from a soft obsidian top (no dead black crush) and blooms
-    /// smoothly into a controlled, rich signature hue without overexposing lower cards or the tab bar.
+    /// Each ambient theme holds a deep near-black obsidian upper canopy and blooms smoothly
+    /// across the lower half into a vivid, luminous signature hue without muddying the mid-tones.
     public var gradientStops: [Gradient.Stop] {
         switch self {
         case .standard:
             return []
         case .cobalt:
             return [
-                .init(color: Color(red: 0.024, green: 0.035, blue: 0.071), location: 0.00), // #060912
-                .init(color: Color(red: 0.031, green: 0.067, blue: 0.157), location: 0.26), // #081128
-                .init(color: Color(red: 0.043, green: 0.133, blue: 0.349), location: 0.56), // #0B2259
-                .init(color: Color(red: 0.067, green: 0.247, blue: 0.639), location: 0.82), // #113FA3
-                .init(color: Color(red: 0.094, green: 0.329, blue: 0.769), location: 1.00), // #1854C4
+                .init(color: Color(red: 0.012, green: 0.020, blue: 0.043), location: 0.00), // #03050B
+                .init(color: Color(red: 0.020, green: 0.047, blue: 0.122), location: 0.34), // #050C1F
+                .init(color: Color(red: 0.035, green: 0.118, blue: 0.341), location: 0.64), // #091E57
+                .init(color: Color(red: 0.071, green: 0.267, blue: 0.722), location: 0.85), // #1244B8
+                .init(color: Color(red: 0.133, green: 0.427, blue: 0.941), location: 1.00), // #226DF0
             ]
         case .emerald:
             return [
-                .init(color: Color(red: 0.024, green: 0.043, blue: 0.047), location: 0.00), // #060B0C
-                .init(color: Color(red: 0.027, green: 0.094, blue: 0.106), location: 0.26), // #07181B
-                .init(color: Color(red: 0.031, green: 0.196, blue: 0.220), location: 0.56), // #083238
-                .init(color: Color(red: 0.043, green: 0.337, blue: 0.361), location: 0.82), // #0B565C
-                .init(color: Color(red: 0.059, green: 0.471, blue: 0.451), location: 1.00), // #0F7873
+                .init(color: Color(red: 0.012, green: 0.027, blue: 0.031), location: 0.00), // #030708
+                .init(color: Color(red: 0.016, green: 0.071, blue: 0.082), location: 0.34), // #041215
+                .init(color: Color(red: 0.027, green: 0.192, blue: 0.212), location: 0.64), // #073136
+                .init(color: Color(red: 0.047, green: 0.400, blue: 0.408), location: 0.85), // #0C6668
+                .init(color: Color(red: 0.078, green: 0.639, blue: 0.588), location: 1.00), // #14A396
             ]
         case .indigo:
             return [
-                .init(color: Color(red: 0.031, green: 0.024, blue: 0.063), location: 0.00), // #080610
-                .init(color: Color(red: 0.063, green: 0.043, blue: 0.161), location: 0.26), // #100B29
-                .init(color: Color(red: 0.118, green: 0.075, blue: 0.341), location: 0.56), // #1E1357
-                .init(color: Color(red: 0.208, green: 0.118, blue: 0.529), location: 0.82), // #351E87
-                .init(color: Color(red: 0.294, green: 0.184, blue: 0.659), location: 1.00), // #4B2FA8
+                .init(color: Color(red: 0.020, green: 0.012, blue: 0.039), location: 0.00), // #05030A
+                .init(color: Color(red: 0.051, green: 0.031, blue: 0.141), location: 0.34), // #0D0824
+                .init(color: Color(red: 0.133, green: 0.071, blue: 0.369), location: 0.64), // #22125E
+                .init(color: Color(red: 0.275, green: 0.133, blue: 0.682), location: 0.85), // #4622AE
+                .init(color: Color(red: 0.420, green: 0.239, blue: 0.878), location: 1.00), // #6B3DE0
             ]
         case .slate:
             return [
-                .init(color: Color(red: 0.031, green: 0.039, blue: 0.059), location: 0.00), // #080A0F
-                .init(color: Color(red: 0.051, green: 0.078, blue: 0.125), location: 0.26), // #0D1420
-                .init(color: Color(red: 0.086, green: 0.129, blue: 0.200), location: 0.56), // #162133
-                .init(color: Color(red: 0.125, green: 0.188, blue: 0.278), location: 0.82), // #203047
-                .init(color: Color(red: 0.173, green: 0.251, blue: 0.361), location: 1.00), // #2C405C
+                .init(color: Color(red: 0.016, green: 0.024, blue: 0.039), location: 0.00), // #04060A
+                .init(color: Color(red: 0.039, green: 0.063, blue: 0.106), location: 0.34), // #0A101B
+                .init(color: Color(red: 0.094, green: 0.145, blue: 0.231), location: 0.64), // #18253B
+                .init(color: Color(red: 0.169, green: 0.263, blue: 0.400), location: 0.85), // #2B4366
+                .init(color: Color(red: 0.263, green: 0.396, blue: 0.569), location: 1.00), // #436591
             ]
         case .amberWood:
             return [
-                .init(color: Color(red: 0.039, green: 0.027, blue: 0.020), location: 0.00), // #0A0705 soft ebony
-                .init(color: Color(red: 0.098, green: 0.059, blue: 0.027), location: 0.26), // #190F07 deep espresso
-                .init(color: Color(red: 0.200, green: 0.106, blue: 0.031), location: 0.56), // #331B08 rich walnut
-                .init(color: Color(red: 0.341, green: 0.180, blue: 0.047), location: 0.82), // #572E0C polished cedar
-                .init(color: Color(red: 0.510, green: 0.278, blue: 0.071), location: 1.00), // #824712 luminous amber
+                .init(color: Color(red: 0.020, green: 0.012, blue: 0.008), location: 0.00), // #050302 deep ebony
+                .init(color: Color(red: 0.078, green: 0.039, blue: 0.016), location: 0.34), // #140A04 smoked espresso
+                .init(color: Color(red: 0.231, green: 0.102, blue: 0.024), location: 0.64), // #3B1A06 burnt umber
+                .init(color: Color(red: 0.529, green: 0.235, blue: 0.047), location: 0.85), // #873C0C glowing ember
+                .init(color: Color(red: 0.831, green: 0.400, blue: 0.090), location: 1.00), // #D46617 luminous hearth amber
             ]
         }
     }
@@ -145,8 +145,8 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// 3×3 row-major color palette for the animated aurora `MeshGradient` background.
-    /// Row 0 preserves a deep obsidian canopy; Row 1 forms the undulating dark/color aurora curtain;
-    /// Row 2 anchors the lower canvas with rich, clean signature hue under Liquid Glass cards and `TabView`.
+    /// Row 0 preserves a uniformly deep obsidian canopy; Row 1 forms a clean dark-to-color transition;
+    /// Row 2 anchors the lower canvas with a luminous centered glow under Liquid Glass cards and `TabView`.
     /// Empty for `.standard`.
     public var auroraMeshColors: [Color] {
         let stops = gradientStops
@@ -154,13 +154,13 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         return [
             stops[0].color,
             stops[0].color,
+            stops[0].color,
             stops[1].color,
             stops[1].color,
             stops[2].color,
             stops[3].color,
-            stops[3].color,
-            stops[2].color,
             stops[4].color,
+            stops[3].color,
         ]
     }
 
@@ -392,15 +392,15 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         case .standard:
             return [(0.92, 0.93, 0.96), (0.22, 0.24, 0.28)]
         case .cobalt:
-            return [(0.031, 0.067, 0.157), (0.067, 0.247, 0.639), (0.118, 0.380, 0.850)]
+            return [(0.012, 0.020, 0.043), (0.071, 0.267, 0.722), (0.133, 0.427, 0.941)]
         case .emerald:
-            return [(0.027, 0.094, 0.106), (0.043, 0.337, 0.361), (0.075, 0.525, 0.502)]
+            return [(0.012, 0.027, 0.031), (0.047, 0.400, 0.408), (0.078, 0.639, 0.588)]
         case .indigo:
-            return [(0.063, 0.043, 0.161), (0.208, 0.118, 0.529), (0.345, 0.220, 0.735)]
+            return [(0.020, 0.012, 0.039), (0.275, 0.133, 0.682), (0.420, 0.239, 0.878)]
         case .slate:
-            return [(0.031, 0.039, 0.059), (0.125, 0.188, 0.278), (0.204, 0.294, 0.420)]
+            return [(0.016, 0.024, 0.039), (0.169, 0.263, 0.400), (0.263, 0.396, 0.569)]
         case .amberWood:
-            return [(0.039, 0.027, 0.020), (0.341, 0.180, 0.047), (0.580, 0.322, 0.086)]
+            return [(0.020, 0.012, 0.008), (0.529, 0.235, 0.047), (0.831, 0.400, 0.090)]
         }
     }
 

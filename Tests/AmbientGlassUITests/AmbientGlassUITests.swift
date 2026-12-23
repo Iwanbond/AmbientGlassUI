@@ -49,8 +49,13 @@ struct AmbientGlassUITests {
             #expect(theme.gradientStops.count == 5)
             #expect(theme.auroraMeshColors.count == 9)
             #expect(theme.gradientStops.first?.location == 0.0)
-            #expect(theme.gradientStops[1].location >= 0.25)
+            #expect(theme.gradientStops[1].location >= 0.30)
+            #expect(theme.gradientStops[2].location >= 0.60)
             #expect(theme.gradientStops.last?.location == 1.0)
+            #expect(theme.auroraMeshColors[0] == theme.gradientStops[0].color)
+            #expect(theme.auroraMeshColors[1] == theme.gradientStops[0].color)
+            #expect(theme.auroraMeshColors[2] == theme.gradientStops[0].color)
+            #expect(theme.auroraMeshColors[7] == theme.gradientStops[4].color)
             #expect(theme.ambientGlowColor != .clear)
             #expect(theme.ambientHighlightColor != .clear)
             #expect(theme.topEdgeColor != .clear)
@@ -134,16 +139,24 @@ struct AmbientGlassUITests {
         }
         #expect(p0[4] != p4[4])
 
-        for t in [0.0, 4.0, 8.0, 12.0] {
-            for c in [
-                AmbientAuroraMath.specularCenter(at: t),
-                AmbientAuroraMath.primaryGlowCenter(at: t),
-                AmbientAuroraMath.secondaryGlowCenter(at: t),
-            ] {
-                #expect(c.x >= 0 && c.x <= 1)
-                #expect(c.y >= 0 && c.y <= 1)
-            }
+        var primaryXs: [CGFloat] = []
+        var primaryYs: [CGFloat] = []
+        for t in stride(from: 0.0, through: 22.0, by: 1.0) {
+            let spec = AmbientAuroraMath.specularCenter(at: t)
+            let primary = AmbientAuroraMath.primaryGlowCenter(at: t)
+            let secondary = AmbientAuroraMath.secondaryGlowCenter(at: t)
+            #expect(spec.x >= 0 && spec.x <= 1)
+            #expect(spec.y >= 0.70 && spec.y <= 1)
+            #expect(primary.x >= 0 && primary.x <= 1)
+            #expect(primary.y >= 0.45 && primary.y <= 1)
+            #expect(secondary.x >= 0 && secondary.x <= 1)
+            #expect(secondary.y >= 0.44 && secondary.y <= 1)
+            primaryXs.append(primary.x)
+            primaryYs.append(primary.y)
         }
+        let xSpan = (primaryXs.max() ?? 0) - (primaryXs.min() ?? 0)
+        let ySpan = (primaryYs.max() ?? 0) - (primaryYs.min() ?? 0)
+        #expect(ySpan > xSpan)
     }
 
     @Test("Bundled Manrope font resource exists and registers with CoreText")

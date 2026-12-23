@@ -286,12 +286,12 @@ public enum AmbientAuroraMath {
         let primary = (2.0 * .pi * time) / AmbientBackgroundMotion.cycleDuration
         let secondary = (2.0 * .pi * time) / AmbientBackgroundMotion.secondaryCycleDuration
 
-        let topMidX = Float(0.50 + 0.20 * sin(primary))
-        let midLeftY = Float(0.45 + 0.17 * cos(secondary))
-        let centerX = Float(0.50 + 0.26 * sin(primary + 0.7))
-        let centerY = Float(0.50 + 0.15 * sin(secondary + 1.3))
-        let midRightY = Float(0.48 + 0.17 * sin(primary + 2.1))
-        let bottomMidX = Float(0.50 + 0.22 * cos(secondary + 0.4))
+        let topMidX = Float(0.50 + 0.14 * sin(primary))
+        let midLeftY = Float(0.56 + 0.11 * cos(secondary))
+        let centerX = Float(0.50 + 0.14 * sin(primary + 0.7))
+        let centerY = Float(0.58 + 0.10 * sin(secondary + 1.3))
+        let midRightY = Float(0.56 + 0.11 * sin(primary + 2.1))
+        let bottomMidX = Float(0.50 + 0.16 * cos(secondary + 0.4))
 
         return [
             SIMD2<Float>(0.0, 0.0),       SIMD2<Float>(topMidX, 0.0),    SIMD2<Float>(1.0, 0.0),
@@ -304,8 +304,8 @@ public enum AmbientAuroraMath {
         let primary = (2.0 * .pi * time) / AmbientBackgroundMotion.cycleDuration
         let secondary = (2.0 * .pi * time) / AmbientBackgroundMotion.secondaryCycleDuration
         return UnitPoint(
-            x: 0.80 + 0.12 * sin(primary + 0.4),
-            y: 0.22 + 0.08 * cos(secondary)
+            x: 0.50 + 0.12 * sin(primary + 0.4),
+            y: 0.84 + 0.10 * cos(secondary)
         )
     }
 
@@ -313,8 +313,8 @@ public enum AmbientAuroraMath {
         let primary = (2.0 * .pi * time) / AmbientBackgroundMotion.cycleDuration
         let secondary = (2.0 * .pi * time) / AmbientBackgroundMotion.secondaryCycleDuration
         return UnitPoint(
-            x: 0.48 + 0.30 * sin(primary + 1.1),
-            y: 0.68 + 0.10 * cos(secondary + 0.5)
+            x: 0.50 + 0.14 * sin(primary + 1.1),
+            y: 0.72 + 0.22 * cos(secondary + 0.5)
         )
     }
 
@@ -322,8 +322,8 @@ public enum AmbientAuroraMath {
         let primary = (2.0 * .pi * time) / AmbientBackgroundMotion.cycleDuration
         let secondary = (2.0 * .pi * time) / AmbientBackgroundMotion.secondaryCycleDuration
         return UnitPoint(
-            x: 0.52 - 0.28 * cos(primary + 0.6),
-            y: 0.64 + 0.12 * sin(secondary + 1.8)
+            x: 0.50 - 0.16 * cos(primary + 0.6),
+            y: 0.68 + 0.22 * sin(secondary + 1.8)
         )
     }
 }
@@ -401,8 +401,6 @@ public struct AmbientBackgroundView: View {
                 primaryCenter: AmbientAuroraMath.primaryGlowCenter(at: time),
                 secondaryCenter: AmbientAuroraMath.secondaryGlowCenter(at: time)
             )
-
-            bottomScrim
         }
     }
 
@@ -411,11 +409,10 @@ public struct AmbientBackgroundView: View {
             theme.backgroundGradient
             if theme.isAmbientGlass {
                 hdrGlowOverlay(
-                    specularCenter: UnitPoint(x: 0.88, y: 0.18),
-                    primaryCenter: UnitPoint(x: 0.72, y: 0.66),
-                    secondaryCenter: UnitPoint(x: 0.30, y: 0.76)
+                    specularCenter: UnitPoint(x: 0.52, y: 0.90),
+                    primaryCenter: UnitPoint(x: 0.70, y: 0.80),
+                    secondaryCenter: UnitPoint(x: 0.30, y: 0.84)
                 )
-                bottomScrim
             }
         }
     }
@@ -426,57 +423,44 @@ public struct AmbientBackgroundView: View {
         secondaryCenter: UnitPoint
     ) -> some View {
         GeometryReader { proxy in
-            let span = max(proxy.size.width, proxy.size.height)
+            let span = min(proxy.size.width * 1.15, proxy.size.height)
             ZStack {
-                // White-core HDR specular sheen so Liquid Glass cards refract crisp light.
+                // Luminous lower-edge core sheen so the bottom bloom glows cleanly under Liquid Glass.
                 RadialGradient(
                     stops: [
-                        .init(color: Color.white.ambientHDRBoost(0.55).opacity(0.18), location: 0.00),
-                        .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.35).opacity(0.15), location: 0.34),
+                        .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.50).opacity(0.24), location: 0.00),
+                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.30).opacity(0.14), location: 0.38),
                         .init(color: .clear, location: 1.00),
                     ],
                     center: specularCenter,
                     startRadius: span * 0.01,
-                    endRadius: span * 0.56
+                    endRadius: span * 0.46
                 )
-                // Luminous HDR mid-lower ambient bloom using additive light (no muddy greying).
+                // Saturated HDR lower ambient bloom using additive light (keeps the upper canopy deeply dark).
                 RadialGradient(
                     stops: [
-                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.45).opacity(0.26), location: 0.00),
-                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.20).opacity(0.11), location: 0.48),
+                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.50).opacity(0.32), location: 0.00),
+                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.22).opacity(0.14), location: 0.46),
                         .init(color: .clear, location: 1.00),
                     ],
                     center: primaryCenter,
                     startRadius: span * 0.02,
-                    endRadius: span * 0.60
+                    endRadius: span * 0.54
                 )
                 RadialGradient(
                     stops: [
-                        .init(color: Color.white.ambientHDRBoost(0.40).opacity(0.12), location: 0.00),
-                        .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.30).opacity(0.13), location: 0.36),
+                        .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.40).opacity(0.18), location: 0.00),
+                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.24).opacity(0.12), location: 0.40),
                         .init(color: .clear, location: 1.00),
                     ],
                     center: secondaryCenter,
                     startRadius: span * 0.01,
-                    endRadius: span * 0.48
+                    endRadius: span * 0.46
                 )
             }
             .allowsHitTesting(false)
         }
         .blendMode(.plusLighter)
-    }
-
-    private var bottomScrim: some View {
-        // Subtle bottom grounding scrim keeps the native TabView crisp without muddying lower hues.
-        LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0.88),
-                .init(color: Color.black.opacity(0.10), location: 1.00),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .allowsHitTesting(false)
     }
 }
 
