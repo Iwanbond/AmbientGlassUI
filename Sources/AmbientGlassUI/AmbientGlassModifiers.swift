@@ -286,12 +286,14 @@ public enum AmbientAuroraMath {
         let primary = (2.0 * .pi * time) / AmbientBackgroundMotion.cycleDuration
         let secondary = (2.0 * .pi * time) / AmbientBackgroundMotion.secondaryCycleDuration
 
-        let topMidX = Float(0.50 + 0.14 * sin(primary))
-        let midLeftY = Float(0.56 + 0.11 * cos(secondary))
-        let centerX = Float(0.50 + 0.14 * sin(primary + 0.7))
-        let centerY = Float(0.58 + 0.10 * sin(secondary + 1.3))
-        let midRightY = Float(0.56 + 0.11 * sin(primary + 2.1))
-        let bottomMidX = Float(0.50 + 0.16 * cos(secondary + 0.4))
+        let topMidX = Float(0.50 + 0.12 * sin(secondary))
+        // Traveling dark-wave curtain across the horizon (peaks occasionally reach ~0.29..0.34,
+        // kissing the upper mid-screen rows, then smoothly ebb back toward ~0.61).
+        let midLeftY = Float(0.46 + 0.15 * sin(primary))
+        let centerX = Float(0.50 + 0.12 * cos(secondary + 0.5))
+        let centerY = Float(0.45 + 0.14 * sin(primary - 1.55) + 0.04 * cos(secondary))
+        let midRightY = Float(0.46 + 0.15 * sin(primary - 3.10))
+        let bottomMidX = Float(0.50 + 0.10 * sin(secondary + 0.8))
 
         return [
             SIMD2<Float>(0.0, 0.0),       SIMD2<Float>(topMidX, 0.0),    SIMD2<Float>(1.0, 0.0),
@@ -396,11 +398,7 @@ public struct AmbientBackgroundView: View {
                 theme.backgroundGradient
             }
 
-            hdrGlowOverlay(
-                specularCenter: AmbientAuroraMath.specularCenter(at: time),
-                primaryCenter: AmbientAuroraMath.primaryGlowCenter(at: time),
-                secondaryCenter: AmbientAuroraMath.secondaryGlowCenter(at: time)
-            )
+            hdrEdgeGlow
         }
     }
 
@@ -408,58 +406,23 @@ public struct AmbientBackgroundView: View {
         ZStack {
             theme.backgroundGradient
             if theme.isAmbientGlass {
-                hdrGlowOverlay(
-                    specularCenter: UnitPoint(x: 0.52, y: 0.90),
-                    primaryCenter: UnitPoint(x: 0.70, y: 0.80),
-                    secondaryCenter: UnitPoint(x: 0.30, y: 0.84)
-                )
+                hdrEdgeGlow
             }
         }
     }
 
-    private func hdrGlowOverlay(
-        specularCenter: UnitPoint,
-        primaryCenter: UnitPoint,
-        secondaryCenter: UnitPoint
-    ) -> some View {
-        GeometryReader { proxy in
-            let span = min(proxy.size.width * 1.15, proxy.size.height)
-            ZStack {
-                // Luminous lower-edge core sheen so the bottom bloom glows cleanly under Liquid Glass.
-                RadialGradient(
-                    stops: [
-                        .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.50).opacity(0.24), location: 0.00),
-                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.30).opacity(0.14), location: 0.38),
-                        .init(color: .clear, location: 1.00),
-                    ],
-                    center: specularCenter,
-                    startRadius: span * 0.01,
-                    endRadius: span * 0.46
-                )
-                // Saturated HDR lower ambient bloom using additive light (keeps the upper canopy deeply dark).
-                RadialGradient(
-                    stops: [
-                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.50).opacity(0.32), location: 0.00),
-                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.22).opacity(0.14), location: 0.46),
-                        .init(color: .clear, location: 1.00),
-                    ],
-                    center: primaryCenter,
-                    startRadius: span * 0.02,
-                    endRadius: span * 0.54
-                )
-                RadialGradient(
-                    stops: [
-                        .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.40).opacity(0.18), location: 0.00),
-                        .init(color: theme.ambientGlowColor.ambientHDRBoost(0.24).opacity(0.12), location: 0.40),
-                        .init(color: .clear, location: 1.00),
-                    ],
-                    center: secondaryCenter,
-                    startRadius: span * 0.01,
-                    endRadius: span * 0.46
-                )
-            }
-            .allowsHitTesting(false)
-        }
+    private var hdrEdgeGlow: some View {
+        // Steady, full-width lower-edge HDR bloom (no moving circular spotlight/pulsar).
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0.44),
+                .init(color: theme.ambientGlowColor.ambientHDRBoost(0.35).opacity(0.16), location: 0.80),
+                .init(color: theme.ambientHighlightColor.ambientHDRBoost(0.42).opacity(0.24), location: 1.00),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .allowsHitTesting(false)
         .blendMode(.plusLighter)
     }
 }
