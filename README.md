@@ -41,7 +41,7 @@ Add `AmbientGlassUI` via Swift Package Manager in Xcode (**File → Add Package 
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Iwanbond/AmbientGlassUI.git", from: "1.0.0")
+    .package(url: "https://github.com/Jhonkob23/AmbientGlassUI.git", from: "1.0.0")
 ]
 ```
 
