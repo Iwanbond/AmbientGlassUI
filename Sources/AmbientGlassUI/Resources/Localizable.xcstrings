@@ -45,6 +45,17 @@
         }
       }
     },
+    "Expand tab bar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Развернуть таббар"
+          }
+        }
+      }
+    },
     "Indigo" : {
       "extractionState" : "manual",
       "localizations" : {
