@@ -62,7 +62,7 @@ struct AmbientGlassUITests {
             #expect(theme.primaryTextColor == Color.white.opacity(0.96))
             #expect(theme.secondaryTextColor == Color.white.opacity(0.80))
             #expect(theme.tertiaryTextColor == Color.white.opacity(0.58))
-            #expect(theme.cardGlassTint == Color.black.opacity(0.36))
+            #expect(theme.cardGlassTint == Color.black.opacity(0.28))
             #expect(theme.floatingGlassTint == Color.black.opacity(0.52))
             #expect(theme.cardFillColor == Color.black.opacity(0.38))
             #expect(theme.listRowFillColor == Color.black.opacity(0.40))
@@ -360,22 +360,24 @@ struct AmbientGlassUITests {
         #expect(centered[0].origin.x == bounds.minX)
     }
 
-    @Test("AmbientCapsuleActionStyle resolves semantic native button tints across themes")
+    @Test("AmbientCapsuleActionStyle resolves solid action fills and unselected choice tints across themes")
     func capsuleActionTintResolution() {
-        #expect(AmbientCapsuleActionStyle.resolvedTint(for: nil, theme: .standard) == nil)
-        #expect(AmbientCapsuleActionStyle.resolvedTint(for: .red, theme: .standard) == .red)
-        #expect(AmbientCapsuleActionStyle.resolvedTint(for: .yellow, theme: .standard) == .yellow)
-        #expect(AmbientCapsuleActionStyle.resolvedTint(for: .cyan, theme: .standard) == .cyan)
-
-        let expectedRed = Color(red: 1.0, green: 0.46, blue: 0.46)
-        let expectedYellow = Color(red: 1.0, green: 0.86, blue: 0.30)
-        let expectedNeutral = Color.white.opacity(0.92)
+        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: nil, theme: .standard) == .accentColor)
+        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .red, theme: .standard) == .red)
+        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .orange, theme: .standard) == .orange)
+        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .purple, theme: .standard) == .purple)
 
         for theme in AmbientTheme.allCases where theme.isAmbientGlass {
-            #expect(AmbientCapsuleActionStyle.resolvedTint(for: nil, theme: theme) == expectedNeutral)
-            #expect(AmbientCapsuleActionStyle.resolvedTint(for: .red, theme: theme) == expectedRed)
-            #expect(AmbientCapsuleActionStyle.resolvedTint(for: .yellow, theme: theme) == expectedYellow)
-            #expect(AmbientCapsuleActionStyle.resolvedTint(for: .mint, theme: theme) == .mint)
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: nil, theme: theme) == theme.actionFillColor)
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: theme.accentTint, theme: theme) == theme.actionFillColor)
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .red, theme: theme) == Color(red: 0.90, green: 0.22, blue: 0.24))
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .purple, theme: theme) == Color(red: 0.56, green: 0.27, blue: 0.90))
+            #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .purple, theme: theme) != .white)
+            #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .orange, theme: theme) != .white)
+            for tone in [AmbientStatusTone.positive, .warning, .negative, .neutral, .info] {
+                #expect(tone.solidFillColor(for: theme) != .white)
+                #expect(tone.solidFillColor(for: theme) != .clear)
+            }
         }
     }
 

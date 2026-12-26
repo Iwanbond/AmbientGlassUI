@@ -295,9 +295,22 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
         isAmbientGlass ? Color.white.opacity(0.46) : Color.secondary.opacity(0.45)
     }
 
-    /// Smoked dark tint applied to `.clear` Liquid Glass cards — balanced so text and glow stay crisp.
+    /// Smoked dark tint applied to `.clear` Liquid Glass cards — balanced for translucency and crisp text contrast.
     public var cardGlassTint: Color {
-        Color.black.opacity(0.36)
+        Color.black.opacity(0.28)
+    }
+
+    /// Solid high-contrast action fill color calibrated per theme so white text and icons
+    /// remain legible on `.borderedProminent` buttons, selected chips, and solid badges.
+    public var actionFillColor: Color {
+        switch self {
+        case .standard:  return .accentColor
+        case .cobalt:    return Color(red: 0.15, green: 0.45, blue: 0.92)
+        case .emerald:   return Color(red: 0.07, green: 0.56, blue: 0.44)
+        case .indigo:    return Color(red: 0.42, green: 0.26, blue: 0.88)
+        case .slate:     return Color(red: 0.27, green: 0.39, blue: 0.54)
+        case .amberWood: return Color(red: 0.78, green: 0.35, blue: 0.08)
+        }
     }
 
     /// Deeper smoked dark tint applied to `.regular` floating Liquid Glass chrome.

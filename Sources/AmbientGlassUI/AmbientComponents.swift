@@ -316,9 +316,25 @@ public enum AmbientStatusTone: Sendable {
             return theme.accentTint ?? .accentColor
         }
     }
+
+    /// Solid semantic fill color calibrated so white badge text stays high-contrast across all themes.
+    public func solidFillColor(for theme: AmbientTheme) -> Color {
+        switch self {
+        case .positive:
+            return Color(red: 0.14, green: 0.68, blue: 0.36)
+        case .warning:
+            return Color(red: 0.90, green: 0.45, blue: 0.06)
+        case .negative:
+            return Color(red: 0.88, green: 0.22, blue: 0.24)
+        case .neutral:
+            return theme.isAmbientGlass ? Color(white: 0.28, opacity: 0.94) : Color(white: 0.42)
+        case .info:
+            return theme.actionFillColor
+        }
+    }
 }
 
-/// Compact pill badge for status labels, tags, and counters.
+/// Compact pill badge with solid semantic fill and crisp white text.
 public struct AmbientBadge: View {
     @Environment(\.ambientTheme) private var theme
     private let text: String
@@ -330,13 +346,30 @@ public struct AmbientBadge: View {
     }
 
     public var body: some View {
-        let tint = tone.color(for: theme)
         Text(text)
             .font(theme.numericFont(.caption2, weight: .semibold))
-            .foregroundStyle(tint)
+            .ambientSolidBadge(color: tone.solidFillColor(for: theme))
+    }
+}
+
+public extension View {
+    /// Styles a compact pill badge with a solid semantic fill and crisp white foreground text
+    /// (avoiding matching text/background colors).
+    func ambientSolidBadge(color: Color) -> some View {
+        modifier(AmbientSolidBadgeModifier(color: color))
+    }
+}
+
+private struct AmbientSolidBadgeModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    let color: Color
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(.white)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(tint.opacity(theme.isAmbientGlass ? 0.20 : 0.14), in: Capsule())
+            .background(AmbientCapsuleActionStyle.resolvedActionFill(for: color, theme: theme), in: Capsule())
     }
 }
 

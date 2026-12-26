@@ -67,11 +67,17 @@ public extension View {
         modifier(AmbientListRowBackgroundModifier(hideSeparators: hideSeparators))
     }
 
-    /// Native capsule action button style (`.bordered` + `.buttonBorderShape(.capsule)`) with
-    /// calibrated semantic tinting and no wireframe borders, safe for placement *inside* glass cards
+    /// Solid semantic capsule action button style (`.borderedProminent` + `.buttonBorderShape(.capsule)`
+    /// with calibrated fill color and crisp white label), safe for placement *inside* glass cards
     /// (avoids nested Liquid Glass sampling artifacts).
     func ambientCapsuleAction(tint: Color? = nil) -> some View {
         modifier(AmbientCapsuleActionModifier(tint: tint))
+    }
+
+    /// Native selectable choice chip (`.bordered` with colored text when unselected,
+    /// `.borderedProminent` with solid semantic fill and white text when selected).
+    func ambientChoiceChip(isSelected: Bool, tint: Color? = nil) -> some View {
+        modifier(AmbientChoiceChipModifier(isSelected: isSelected, tint: tint))
     }
 
     /// Applies the active ambient theme gradient, color scheme, and font to modal sheet content.
@@ -593,20 +599,79 @@ private struct AmbientListRowBackgroundModifier: ViewModifier {
     }
 }
 
-/// Semantic tint calibration for native capsule action buttons (`ambientCapsuleAction`).
+/// Semantic tint calibration for native capsule action buttons (`ambientCapsuleAction`),
+/// selectable choice chips (`ambientChoiceChip`), and solid contrast badges (`AmbientBadge`).
 public enum AmbientCapsuleActionStyle {
-    public static func resolvedTint(for tint: Color?, theme: AmbientTheme) -> Color? {
-        guard theme.isAmbientGlass else { return tint }
+    /// Solid, high-contrast semantic fill color safe for white foreground text/icons across all themes.
+    public static func resolvedActionFill(for tint: Color?, theme: AmbientTheme) -> Color {
+        guard let tint else { return theme.actionFillColor }
+        if theme.isAmbientGlass {
+            if tint == theme.accentTint {
+                return theme.actionFillColor
+            }
+            if tint == theme.chartPrimaryColor {
+                return Color(red: 0.11, green: 0.64, blue: 0.38)
+            }
+            if tint == theme.chartSecondaryColor {
+                return Color(red: 0.88, green: 0.44, blue: 0.06)
+            }
+        }
         switch tint {
         case .red:
-            return Color(red: 1.0, green: 0.46, blue: 0.46)
+            return theme.isAmbientGlass ? Color(red: 0.90, green: 0.22, blue: 0.24) : .red
+        case .orange:
+            return theme.isAmbientGlass ? Color(red: 0.92, green: 0.46, blue: 0.08) : .orange
         case .yellow:
-            return Color(red: 1.0, green: 0.86, blue: 0.30)
-        case let custom?:
-            return custom
-        case nil:
-            return Color.white.opacity(0.92)
+            return Color(red: 0.85, green: 0.48, blue: 0.05)
+        case .purple:
+            return theme.isAmbientGlass ? Color(red: 0.56, green: 0.27, blue: 0.90) : .purple
+        case .indigo:
+            return theme.isAmbientGlass ? Color(red: 0.36, green: 0.32, blue: 0.88) : .indigo
+        case .green:
+            return theme.isAmbientGlass ? Color(red: 0.14, green: 0.68, blue: 0.36) : .green
+        case .cyan:
+            return theme.isAmbientGlass ? Color(red: 0.06, green: 0.56, blue: 0.72) : .cyan
+        case .blue:
+            return theme.isAmbientGlass ? Color(red: 0.14, green: 0.47, blue: 0.95) : .blue
+        case .secondary:
+            return theme.isAmbientGlass ? Color(white: 0.28, opacity: 0.94) : Color(white: 0.42)
+        case .primary:
+            return theme.actionFillColor
+        default:
+            return tint
         }
+    }
+
+    /// Readable semantic label color for unselected choice chips (colored text, no solid fill).
+    public static func resolvedChoiceUnselectedTint(for tint: Color?, theme: AmbientTheme) -> Color {
+        guard let tint else { return theme.accentTint ?? .accentColor }
+        switch tint {
+        case .red:
+            return theme.isAmbientGlass ? Color(red: 1.0, green: 0.46, blue: 0.46) : .red
+        case .orange:
+            return theme.isAmbientGlass ? Color(red: 1.0, green: 0.68, blue: 0.28) : .orange
+        case .yellow:
+            return theme.isAmbientGlass ? Color(red: 1.0, green: 0.86, blue: 0.30) : Color(red: 0.78, green: 0.48, blue: 0.0)
+        case .purple:
+            return theme.isAmbientGlass ? Color(red: 0.80, green: 0.60, blue: 1.0) : .purple
+        case .indigo:
+            return theme.isAmbientGlass ? Color(red: 0.64, green: 0.62, blue: 1.0) : .indigo
+        case .green:
+            return theme.isAmbientGlass ? Color(red: 0.26, green: 0.90, blue: 0.56) : .green
+        case .cyan:
+            return theme.isAmbientGlass ? Color(red: 0.42, green: 0.86, blue: 0.98) : .cyan
+        case .secondary:
+            return theme.secondaryTextColor
+        case .primary:
+            return theme.primaryTextColor
+        default:
+            return tint
+        }
+    }
+
+    /// Legacy alias preserved for source compatibility; prefers `resolvedActionFill(for:theme:)`.
+    public static func resolvedTint(for tint: Color?, theme: AmbientTheme) -> Color? {
+        resolvedActionFill(for: tint, theme: theme)
     }
 }
 
@@ -616,10 +681,37 @@ private struct AmbientCapsuleActionModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .buttonStyle(.bordered)
+            .foregroundStyle(.white)
+            .buttonStyle(.borderedProminent)
             .controlSize(.small)
             .buttonBorderShape(.capsule)
-            .tint(AmbientCapsuleActionStyle.resolvedTint(for: tint, theme: theme))
+            .tint(AmbientCapsuleActionStyle.resolvedActionFill(for: tint, theme: theme))
+    }
+}
+
+private struct AmbientChoiceChipModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    let isSelected: Bool
+    let tint: Color?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isSelected {
+            content
+                .foregroundStyle(.white)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .buttonBorderShape(.capsule)
+                .tint(AmbientCapsuleActionStyle.resolvedActionFill(for: tint, theme: theme))
+        } else {
+            let labelColor = AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: tint, theme: theme)
+            content
+                .foregroundStyle(labelColor)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .buttonBorderShape(.capsule)
+                .tint(labelColor)
+        }
     }
 }
 
