@@ -373,6 +373,47 @@ private struct AmbientSolidBadgeModifier: ViewModifier {
     }
 }
 
+/// Solid semantic icon-only badge (white SF Symbol over calibrated solid circle or rounded square fill).
+public struct AmbientIconBadge: View {
+    @Environment(\.ambientTheme) private var theme
+    private let systemImage: String
+    private let color: Color
+    private let size: CGFloat
+    private let cornerRadius: CGFloat?
+
+    public init(
+        systemImage: String,
+        color: Color,
+        size: CGFloat = 30,
+        cornerRadius: CGFloat? = nil
+    ) {
+        self.systemImage = systemImage
+        self.color = color
+        self.size = size
+        self.cornerRadius = cornerRadius
+    }
+
+    public var body: some View {
+        let fill = AmbientCapsuleActionStyle.resolvedActionFill(for: color, theme: theme)
+        Group {
+            if let cornerRadius {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(fill)
+            } else {
+                Circle()
+                    .fill(fill)
+            }
+        }
+        .frame(width: size, height: size)
+        .overlay {
+            Image(systemName: systemImage)
+                .font(.system(size: size * 0.46, weight: .bold))
+                .foregroundStyle(.white)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// Small circular status dot.
 public struct AmbientStatusDot: View {
     @Environment(\.ambientTheme) private var theme

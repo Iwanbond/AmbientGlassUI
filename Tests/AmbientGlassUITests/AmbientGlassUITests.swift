@@ -374,11 +374,14 @@ struct AmbientGlassUITests {
             #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .purple, theme: theme) == Color(red: 0.56, green: 0.27, blue: 0.90))
             #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .purple, theme: theme) != .white)
             #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .orange, theme: theme) != .white)
+            #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .secondary, theme: theme) == Color(white: 0.12))
+            #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedFill(theme: theme, colorScheme: .dark) == .white)
             for tone in [AmbientStatusTone.positive, .warning, .negative, .neutral, .info] {
                 #expect(tone.solidFillColor(for: theme) != .white)
                 #expect(tone.solidFillColor(for: theme) != .clear)
             }
         }
+        #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedFill(theme: .standard, colorScheme: .light) != .white)
     }
 
     @Test("Harmonized icon palette provides calm theme-calibrated tones and roles across all themes")

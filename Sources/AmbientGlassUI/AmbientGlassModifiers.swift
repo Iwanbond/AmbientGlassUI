@@ -642,31 +642,40 @@ public enum AmbientCapsuleActionStyle {
         }
     }
 
-    /// Readable semantic label color for unselected choice chips (colored text, no solid fill).
+    /// Readable semantic label/symbol color on a white/light unselected choice chip.
+    /// Neutral tints (`.secondary`, `.primary`) use crisp black so they remain legible on white fills.
     public static func resolvedChoiceUnselectedTint(for tint: Color?, theme: AmbientTheme) -> Color {
-        guard let tint else { return theme.accentTint ?? .accentColor }
+        guard let tint else { return theme.actionFillColor }
         switch tint {
         case .red:
-            return theme.isAmbientGlass ? Color(red: 1.0, green: 0.46, blue: 0.46) : .red
+            return Color(red: 0.82, green: 0.16, blue: 0.18)
         case .orange:
-            return theme.isAmbientGlass ? Color(red: 1.0, green: 0.68, blue: 0.28) : .orange
+            return Color(red: 0.86, green: 0.40, blue: 0.04)
         case .yellow:
-            return theme.isAmbientGlass ? Color(red: 1.0, green: 0.86, blue: 0.30) : Color(red: 0.78, green: 0.48, blue: 0.0)
+            return Color(red: 0.76, green: 0.42, blue: 0.02)
         case .purple:
-            return theme.isAmbientGlass ? Color(red: 0.80, green: 0.60, blue: 1.0) : .purple
+            return Color(red: 0.48, green: 0.20, blue: 0.84)
         case .indigo:
-            return theme.isAmbientGlass ? Color(red: 0.64, green: 0.62, blue: 1.0) : .indigo
+            return Color(red: 0.30, green: 0.26, blue: 0.82)
         case .green:
-            return theme.isAmbientGlass ? Color(red: 0.26, green: 0.90, blue: 0.56) : .green
+            return Color(red: 0.10, green: 0.58, blue: 0.30)
         case .cyan:
-            return theme.isAmbientGlass ? Color(red: 0.42, green: 0.86, blue: 0.98) : .cyan
-        case .secondary:
-            return theme.secondaryTextColor
-        case .primary:
-            return theme.primaryTextColor
+            return Color(red: 0.04, green: 0.50, blue: 0.66)
+        case .blue:
+            return Color(red: 0.10, green: 0.42, blue: 0.90)
+        case .secondary, .primary:
+            return Color(white: 0.12)
         default:
-            return tint
+            return theme.isAmbientGlass ? resolvedActionFill(for: tint, theme: theme) : tint
         }
+    }
+
+    /// Solid white/light backing fill for unselected choice chips.
+    public static func resolvedChoiceUnselectedFill(theme: AmbientTheme, colorScheme: ColorScheme) -> Color {
+        if !theme.isAmbientGlass && colorScheme == .light {
+            return Color(white: 0.94)
+        }
+        return .white
     }
 
     /// Legacy alias preserved for source compatibility; prefers `resolvedActionFill(for:theme:)`.
@@ -691,6 +700,7 @@ private struct AmbientCapsuleActionModifier: ViewModifier {
 
 private struct AmbientChoiceChipModifier: ViewModifier {
     @Environment(\.ambientTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     let isSelected: Bool
     let tint: Color?
 
@@ -705,12 +715,13 @@ private struct AmbientChoiceChipModifier: ViewModifier {
                 .tint(AmbientCapsuleActionStyle.resolvedActionFill(for: tint, theme: theme))
         } else {
             let labelColor = AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: tint, theme: theme)
+            let fillColor = AmbientCapsuleActionStyle.resolvedChoiceUnselectedFill(theme: theme, colorScheme: colorScheme)
             content
                 .foregroundStyle(labelColor)
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 .buttonBorderShape(.capsule)
-                .tint(labelColor)
+                .tint(fillColor)
         }
     }
 }
