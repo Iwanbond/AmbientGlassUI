@@ -158,6 +158,7 @@ public struct AmbientGlassTabBar<Selection: Hashable & Sendable>: View {
     public let expandedExtraSideInset: CGFloat
     public let expandedMaxWidth: CGFloat
     public let expandAccessibilityLabel: String?
+    public let onReselect: ((Selection) -> Void)?
 
     @State private var hapticCounter = 0
     @State private var rowWidth: CGFloat = 352
@@ -180,7 +181,8 @@ public struct AmbientGlassTabBar<Selection: Hashable & Sendable>: View {
         iconPointSize: CGFloat = 24,
         expandedExtraSideInset: CGFloat = 36,
         expandedMaxWidth: CGFloat = 300,
-        expandAccessibilityLabel: String? = nil
+        expandAccessibilityLabel: String? = nil,
+        onReselect: ((Selection) -> Void)? = nil
     ) {
         self.items = items
         self._selection = selection
@@ -190,6 +192,7 @@ public struct AmbientGlassTabBar<Selection: Hashable & Sendable>: View {
         self.expandedExtraSideInset = expandedExtraSideInset
         self.expandedMaxWidth = expandedMaxWidth
         self.expandAccessibilityLabel = expandAccessibilityLabel
+        self.onReselect = onReselect
     }
 
     private var surfaceStyle: AmbientGlassTabBarSurfaceStyle {
@@ -344,7 +347,8 @@ public struct AmbientGlassTabBar<Selection: Hashable & Sendable>: View {
                     surfaceStyle: surfaceStyle,
                     iconPointSize: iconPointSize,
                     isAmbientTheme: theme.isAmbientGlass,
-                    preferredColorScheme: theme.preferredColorScheme
+                    preferredColorScheme: theme.preferredColorScheme,
+                    onReselect: onReselect
                 )
                 .frame(
                     minWidth: metrics.height,
@@ -571,6 +575,8 @@ public struct AmbientGlassTabBar<Selection: Hashable & Sendable>: View {
             withAnimation(pillSettleAnimation) {
                 selection = id
             }
+        } else {
+            onReselect?(id)
         }
     }
 
@@ -684,6 +690,7 @@ private struct AmbientSegmentedGlassTabBar<Selection: Hashable & Sendable>: UIVi
     let iconPointSize: CGFloat
     let isAmbientTheme: Bool
     let preferredColorScheme: ColorScheme?
+    let onReselect: ((Selection) -> Void)?
 
     private var resolvedItems: [AmbientResolvedTabItem] {
         items.map {
@@ -709,6 +716,10 @@ private struct AmbientSegmentedGlassTabBar<Selection: Hashable & Sendable>: UIVi
                 selection = newSelection
             }
         }
+        host.onReselectIndex = { index in
+            guard items.indices.contains(index) else { return }
+            onReselect?(items[index].id)
+        }
         host.configure(
             items: resolvedItems,
             selectedIndex: selectedIndex,
@@ -728,6 +739,10 @@ private struct AmbientSegmentedGlassTabBar<Selection: Hashable & Sendable>: UIVi
                 selection = newSelection
             }
         }
+        uiView.onReselectIndex = { index in
+            guard items.indices.contains(index) else { return }
+            onReselect?(items[index].id)
+        }
         uiView.configure(
             items: resolvedItems,
             selectedIndex: selectedIndex,
@@ -743,6 +758,9 @@ private struct AmbientSegmentedGlassTabBar<Selection: Hashable & Sendable>: UIVi
 private final class AmbientGlassTabBarHostView: UIView {
     var onSelectIndex: ((Int) -> Void)? {
         didSet { segmentedControl.onSelectIndex = onSelectIndex }
+    }
+    var onReselectIndex: ((Int) -> Void)? {
+        didSet { segmentedControl.onReselectIndex = onReselectIndex }
     }
 
     private let glassView: UIVisualEffectView = {
@@ -863,6 +881,7 @@ private final class AmbientGlassTabBarHostView: UIView {
 @available(iOS 26.0, *)
 private final class AmbientTabSegmentedControl: UISegmentedControl {
     var onSelectIndex: ((Int) -> Void)?
+    var onReselectIndex: ((Int) -> Void)?
 
     private static let baseIconTag = 7_777
     private static let accentIconTag = 7_778
@@ -874,6 +893,7 @@ private final class AmbientTabSegmentedControl: UISegmentedControl {
     private var items: [AmbientResolvedTabItem]
     private var iconPointSize: CGFloat
     private var originalIndexBeforeTouch: Int?
+    private var reselectCandidateIndex: Int?
     private var baseIconViews: [UIImageView] = []
     private var accentIconViews: [UIImageView] = []
 
@@ -1480,6 +1500,7 @@ private final class AmbientTabSegmentedControl: UISegmentedControl {
         }
 
         let touchedIndex = segmentIndex(forPoint: touch.location(in: self))
+        reselectCandidateIndex = (touchedIndex == selectedSegmentIndex) ? touchedIndex : nil
         snapshotBehavioralLensCandidates()
         wakeDisplayLink()
 
@@ -1500,6 +1521,9 @@ private final class AmbientTabSegmentedControl: UISegmentedControl {
         }
 
         let hoveredIndex = segmentIndex(forPoint: touch.location(in: self))
+        if let candidate = reselectCandidateIndex, hoveredIndex != candidate {
+            reselectCandidateIndex = nil
+        }
         wakeDisplayLink()
 
         if shouldMoveIndicatorOnTouchDown && selectedSegmentIndex != hoveredIndex {
@@ -1512,16 +1536,35 @@ private final class AmbientTabSegmentedControl: UISegmentedControl {
         wakeDisplayLink()
         touchCandidateBaselines.removeAll()
 
+        let endedOnCandidate: Int? = {
+            guard let candidate = reselectCandidateIndex,
+                  let touch = touches.first else { return nil }
+            let point = touch.location(in: self)
+            let withinBounds = bounds.insetBy(dx: -20, dy: -40).contains(point)
+            guard withinBounds, segmentIndex(forPoint: point) == candidate else { return nil }
+            return candidate
+        }()
+        reselectCandidateIndex = nil
+
         if shouldMoveIndicatorOnTouchDown, let originalIndex = originalIndexBeforeTouch {
             let finalIndex = selectedSegmentIndex
             originalIndexBeforeTouch = nil
             updateRestingBackdropVisibility()
             if finalIndex != originalIndex {
                 sendActions(for: .valueChanged)
+            } else if let candidate = endedOnCandidate,
+                      candidate == originalIndex,
+                      items.indices.contains(candidate) {
+                onReselectIndex?(candidate)
             }
         } else {
             originalIndexBeforeTouch = nil
             updateRestingBackdropVisibility()
+            if let candidate = endedOnCandidate,
+               selectedSegmentIndex == candidate,
+               items.indices.contains(candidate) {
+                onReselectIndex?(candidate)
+            }
         }
 
         super.touchesEnded(touches, with: event)
@@ -1530,6 +1573,7 @@ private final class AmbientTabSegmentedControl: UISegmentedControl {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         wakeDisplayLink()
         touchCandidateBaselines.removeAll()
+        reselectCandidateIndex = nil
 
         if shouldMoveIndicatorOnTouchDown, let originalIndex = originalIndexBeforeTouch {
             selectedSegmentIndex = originalIndex
