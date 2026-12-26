@@ -637,23 +637,29 @@ public enum AmbientCapsuleActionStyle {
         }
         switch tint {
         case .red:
-            return theme.isAmbientGlass ? Color(red: 0.90, green: 0.22, blue: 0.24) : .red
+            return .red
         case .orange:
-            return theme.isAmbientGlass ? Color(red: 0.92, green: 0.46, blue: 0.08) : .orange
+            return .orange
         case .yellow:
-            return Color(red: 0.85, green: 0.48, blue: 0.05)
-        case .purple:
-            return theme.isAmbientGlass ? Color(red: 0.56, green: 0.27, blue: 0.90) : .purple
-        case .indigo:
-            return theme.isAmbientGlass ? Color(red: 0.36, green: 0.32, blue: 0.88) : .indigo
+            return Color(red: 0.92, green: 0.62, blue: 0.0)
         case .green:
-            return theme.isAmbientGlass ? Color(red: 0.14, green: 0.68, blue: 0.36) : .green
+            return .green
+        case .mint:
+            return .mint
+        case .teal:
+            return .teal
         case .cyan:
-            return theme.isAmbientGlass ? Color(red: 0.06, green: 0.56, blue: 0.72) : .cyan
+            return .cyan
         case .blue:
-            return theme.isAmbientGlass ? Color(red: 0.14, green: 0.47, blue: 0.95) : .blue
+            return .blue
+        case .indigo:
+            return .indigo
+        case .purple:
+            return .purple
+        case .pink:
+            return .pink
         case .secondary:
-            return theme.isAmbientGlass ? Color(white: 0.28, opacity: 0.94) : Color(white: 0.42)
+            return theme.isAmbientGlass ? Color(white: 0.42) : Color(white: 0.56)
         case .primary:
             return theme.actionFillColor
         default:
@@ -662,26 +668,32 @@ public enum AmbientCapsuleActionStyle {
     }
 
     /// Readable semantic label/symbol color on a white/light unselected choice chip.
-    /// Neutral tints (`.secondary`, `.primary`) use crisp black so they remain legible on white fills.
+    /// Calibrated to Apple HIG iOS System Colors; neutral tints use crisp black on white fills.
     public static func resolvedChoiceUnselectedTint(for tint: Color?, theme: AmbientTheme) -> Color {
         guard let tint else { return theme.actionFillColor }
         switch tint {
         case .red:
-            return Color(red: 0.82, green: 0.16, blue: 0.18)
+            return .red
         case .orange:
-            return Color(red: 0.86, green: 0.40, blue: 0.04)
+            return .orange
         case .yellow:
-            return Color(red: 0.76, green: 0.42, blue: 0.02)
-        case .purple:
-            return Color(red: 0.48, green: 0.20, blue: 0.84)
-        case .indigo:
-            return Color(red: 0.30, green: 0.26, blue: 0.82)
+            return Color(red: 0.82, green: 0.50, blue: 0.0)
         case .green:
-            return Color(red: 0.10, green: 0.58, blue: 0.30)
+            return .green
+        case .mint:
+            return .mint
+        case .teal:
+            return .teal
         case .cyan:
-            return Color(red: 0.04, green: 0.50, blue: 0.66)
+            return .cyan
         case .blue:
-            return Color(red: 0.10, green: 0.42, blue: 0.90)
+            return .blue
+        case .indigo:
+            return .indigo
+        case .purple:
+            return .purple
+        case .pink:
+            return .pink
         case .secondary, .primary:
             return Color(white: 0.12)
         default:

@@ -304,12 +304,12 @@ public enum AmbientTheme: String, CaseIterable, Identifiable, Sendable {
     /// remain legible on `.borderedProminent` buttons, selected chips, and solid badges.
     public var actionFillColor: Color {
         switch self {
-        case .standard:  return .accentColor
-        case .cobalt:    return Color(red: 0.15, green: 0.45, blue: 0.92)
-        case .emerald:   return Color(red: 0.07, green: 0.56, blue: 0.44)
-        case .indigo:    return Color(red: 0.42, green: 0.26, blue: 0.88)
-        case .slate:     return Color(red: 0.27, green: 0.39, blue: 0.54)
-        case .amberWood: return Color(red: 0.78, green: 0.35, blue: 0.08)
+        case .standard:  return .blue
+        case .cobalt:    return Color(red: 0.04, green: 0.52, blue: 1.00)
+        case .emerald:   return Color(red: 0.19, green: 0.82, blue: 0.35)
+        case .indigo:    return Color(red: 0.37, green: 0.36, blue: 0.90)
+        case .slate:     return Color(red: 0.36, green: 0.48, blue: 0.64)
+        case .amberWood: return Color(red: 0.96, green: 0.56, blue: 0.04)
         }
     }
 

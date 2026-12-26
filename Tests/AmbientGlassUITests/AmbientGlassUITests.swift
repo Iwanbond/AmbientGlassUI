@@ -362,16 +362,18 @@ struct AmbientGlassUITests {
 
     @Test("AmbientCapsuleActionStyle resolves solid action fills and unselected choice tints across themes")
     func capsuleActionTintResolution() {
-        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: nil, theme: .standard) == .accentColor)
+        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: nil, theme: .standard) == .blue)
         #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .red, theme: .standard) == .red)
         #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .orange, theme: .standard) == .orange)
+        #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .indigo, theme: .standard) == .indigo)
         #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .purple, theme: .standard) == .purple)
 
         for theme in AmbientTheme.allCases where theme.isAmbientGlass {
             #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: nil, theme: theme) == theme.actionFillColor)
             #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: theme.accentTint, theme: theme) == theme.actionFillColor)
-            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .red, theme: theme) == Color(red: 0.90, green: 0.22, blue: 0.24))
-            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .purple, theme: theme) == Color(red: 0.56, green: 0.27, blue: 0.90))
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .red, theme: theme) == .red)
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .indigo, theme: theme) == .indigo)
+            #expect(AmbientCapsuleActionStyle.resolvedActionFill(for: .purple, theme: theme) == .purple)
             #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .purple, theme: theme) != .white)
             #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .orange, theme: theme) != .white)
             #expect(AmbientCapsuleActionStyle.resolvedChoiceUnselectedTint(for: .secondary, theme: theme) == Color(white: 0.12))
