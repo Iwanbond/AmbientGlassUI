@@ -92,6 +92,18 @@ public extension View {
         modifier(AmbientBackGlassButtonModifier())
     }
 
+    /// Circular translucent Liquid Glass button for top-bar sheet navigation (`xmark` ↔ `chevron.left`)
+    /// with calibrated red symbol contrast and graceful Reduce Transparency / non-glass fallbacks.
+    func ambientBackGlassCircleButton() -> some View {
+        modifier(AmbientBackGlassCircleButtonModifier())
+    }
+
+    /// Crisp scale+opacity card transition for multi-step sheets inside `AmbientGlassContainer`,
+    /// avoiding heavy double-vision while preserving smooth Liquid Glass card swaps.
+    func ambientStepCardTransition() -> some View {
+        self.transition(AmbientSheetMotion.stepCardTransition)
+    }
+
     /// Standard screen chrome matching native iOS 26/27 Liquid Glass:
     /// full-bleed `containerBackground` for `.navigation` plus native progressive
     /// top-edge blur (`.scrollEdgeEffectStyle(.soft, for: .top)`) with zero material overlays.
@@ -811,6 +823,21 @@ public enum AmbientSheetBackdrop {
     public static let blurRadius: CGFloat = 4.5
 }
 
+/// Shared motion and transition tokens for multi-step Liquid Glass sheets.
+public enum AmbientSheetMotion {
+    /// Default snappy spring used when advancing between steps or dismissing the keyboard.
+    public static let stepAnimation: Animation = .snappy(duration: 0.34, extraBounce: 0.04)
+
+    /// Asymmetric opacity + subtle scale transition for step cards inside `AmbientGlassContainer`.
+    public static let stepCardTransition: AnyTransition = .asymmetric(
+        insertion: .opacity.combined(with: .scale(scale: 0.96)),
+        removal: .opacity.combined(with: .scale(scale: 0.98))
+    )
+
+    /// Standard top-bar circular sheet action diameter (`40 pt`).
+    public static let topBarButtonDiameter: CGFloat = 40
+}
+
 /// Calibrated colors for backward/cancel Liquid Glass capsule buttons (`ambientBackGlassButton()`).
 public enum AmbientBackGlassStyle {
     /// High-contrast red foreground color calibrated for light, dark, and bright ambient glows (such as Amber Wood).
@@ -870,6 +897,45 @@ private struct AmbientBackGlassButtonModifier: ViewModifier {
         styled.background(
             theme.isAmbientGlass ? theme.listRowFillColor(reduceTransparency: reduceTransparency) : Color.secondary.opacity(0.14),
             in: Capsule()
+        )
+        #endif
+    }
+}
+
+private struct AmbientBackGlassCircleButtonModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let tint = AmbientBackGlassStyle.glassTint(for: theme, colorScheme: colorScheme)
+        let styled = content
+            .foregroundStyle(AmbientBackGlassStyle.textColor(for: theme, colorScheme: colorScheme))
+        #if os(iOS)
+        if reduceTransparency {
+            styled.background(
+                theme.isAmbientGlass
+                    ? theme.reducedTransparencyCardFillColor
+                    : Color(uiColor: .secondarySystemGroupedBackground),
+                in: Circle()
+            )
+        } else if !isLiquidGlassEnabled {
+            styled.background(
+                theme.isAmbientGlass
+                    ? theme.listRowFillColor(reduceTransparency: false)
+                    : Color(uiColor: .secondarySystemGroupedBackground),
+                in: Circle()
+            )
+        } else if #available(iOS 26.0, *) {
+            styled.glassEffect(.clear.tint(tint).interactive(), in: .circle)
+        } else {
+            styled.background(.ultraThinMaterial, in: Circle())
+        }
+        #else
+        styled.background(
+            theme.isAmbientGlass ? theme.listRowFillColor(reduceTransparency: reduceTransparency) : Color.secondary.opacity(0.14),
+            in: Circle()
         )
         #endif
     }
