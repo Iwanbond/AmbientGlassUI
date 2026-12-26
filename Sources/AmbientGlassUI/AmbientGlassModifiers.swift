@@ -85,6 +85,13 @@ public extension View {
         modifier(AmbientSheetChromeModifier())
     }
 
+    /// Translucent Liquid Glass capsule style for backward/destructive navigation buttons
+    /// (such as "Back" or "Cancel" inside modal sheets): clear glass tint with high-contrast red text
+    /// and graceful Reduce Transparency / non-glass fallbacks.
+    func ambientBackGlassButton() -> some View {
+        modifier(AmbientBackGlassButtonModifier())
+    }
+
     /// Standard screen chrome matching native iOS 26/27 Liquid Glass:
     /// full-bleed `containerBackground` for `.navigation` plus native progressive
     /// top-edge blur (`.scrollEdgeEffectStyle(.soft, for: .top)`) with zero material overlays.
@@ -794,6 +801,76 @@ private struct AmbientTabBarChromeModifier: ViewModifier {
         }
         #else
         content
+        #endif
+    }
+}
+
+/// Shared modal sheet presentation tokens.
+public enum AmbientSheetBackdrop {
+    /// Standard backdrop blur radius applied behind presented modal sheets (`4.5 pt`).
+    public static let blurRadius: CGFloat = 4.5
+}
+
+/// Calibrated colors for backward/cancel Liquid Glass capsule buttons (`ambientBackGlassButton()`).
+public enum AmbientBackGlassStyle {
+    /// High-contrast red foreground color calibrated for light, dark, and bright ambient glows (such as Amber Wood).
+    public static func textColor(for theme: AmbientTheme, colorScheme: ColorScheme) -> Color {
+        if theme == .amberWood {
+            return Color(red: 1.0, green: 0.42, blue: 0.38)
+        }
+        if theme.isAmbientGlass || colorScheme == .dark {
+            return Color(red: 1.0, green: 0.34, blue: 0.34)
+        }
+        return .red
+    }
+
+    /// Translucent `.clear` Liquid Glass tint calibrated to keep red labels legible over ambient glows.
+    public static func glassTint(for theme: AmbientTheme, colorScheme: ColorScheme) -> Color {
+        if theme == .amberWood {
+            return Color.black.opacity(0.54)
+        }
+        if theme.isAmbientGlass || colorScheme == .dark {
+            return Color.black.opacity(0.36)
+        }
+        return Color.white.opacity(0.24)
+    }
+}
+
+private struct AmbientBackGlassButtonModifier: ViewModifier {
+    @Environment(\.ambientTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isLiquidGlassEnabled) private var isLiquidGlassEnabled
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let tint = AmbientBackGlassStyle.glassTint(for: theme, colorScheme: colorScheme)
+        let styled = content
+            .foregroundStyle(AmbientBackGlassStyle.textColor(for: theme, colorScheme: colorScheme))
+        #if os(iOS)
+        if reduceTransparency {
+            styled.background(
+                theme.isAmbientGlass
+                    ? theme.reducedTransparencyCardFillColor
+                    : Color(uiColor: .secondarySystemGroupedBackground),
+                in: Capsule()
+            )
+        } else if !isLiquidGlassEnabled {
+            styled.background(
+                theme.isAmbientGlass
+                    ? theme.listRowFillColor(reduceTransparency: false)
+                    : Color(uiColor: .secondarySystemGroupedBackground),
+                in: Capsule()
+            )
+        } else if #available(iOS 26.0, *) {
+            styled.glassEffect(.clear.tint(tint).interactive(), in: .capsule)
+        } else {
+            styled.background(.ultraThinMaterial, in: Capsule())
+        }
+        #else
+        styled.background(
+            theme.isAmbientGlass ? theme.listRowFillColor(reduceTransparency: reduceTransparency) : Color.secondary.opacity(0.14),
+            in: Capsule()
+        )
         #endif
     }
 }

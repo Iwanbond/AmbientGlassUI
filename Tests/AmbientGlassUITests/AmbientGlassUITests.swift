@@ -422,4 +422,16 @@ struct AmbientGlassUITests {
         #expect(AmbientTheme.standard.frostedSurfaceTint == .clear)
         #expect(AmbientTheme.amberWood.opaqueTabBarBackgroundColor != AmbientTheme.cobalt.opaqueTabBarBackgroundColor)
     }
+
+    @Test("Sheet backdrop blur and back glass button tokens stay calibrated across themes")
+    func sheetBackdropAndBackGlassContract() {
+        #expect(AmbientSheetBackdrop.blurRadius == 4.5)
+        for theme in AmbientTheme.allCases {
+            for scheme in [ColorScheme.light, .dark] {
+                #expect(AmbientBackGlassStyle.textColor(for: theme, colorScheme: scheme) != .clear)
+                #expect(AmbientBackGlassStyle.glassTint(for: theme, colorScheme: scheme) != .clear)
+            }
+        }
+        #expect(AmbientBackGlassStyle.glassTint(for: .amberWood, colorScheme: .dark) != AmbientBackGlassStyle.glassTint(for: .cobalt, colorScheme: .dark))
+    }
 }
